@@ -7,6 +7,9 @@ import type { Card } from "./cards";
 import type { Combo } from "./combos";
 import type { RuleConfig } from "./rules";
 
+/** A match's length when nothing says otherwise. */
+export const MATCH_ROUNDS = 8;
+
 /** playing -> roundover (a hand emptied) -> scored (totals updated) -> playing (next deal) */
 export type Phase = "playing" | "roundover" | "scored";
 
@@ -52,6 +55,8 @@ export interface GameState {
   trickStart: number;
   /** Running match totals, one per seat. */
   totals: number[];
+  /** How many rounds this match runs (MATCH_ROUNDS, or a daily challenge's 3); carried deal to deal. */
+  matchRounds: number;
 }
 
 /** What an AI is allowed to see: public state plus its own hand index. */

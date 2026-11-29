@@ -28,6 +28,7 @@ import { SEATED, SEAT_PAN } from "../audio/sfxTable";
 import { type AppAction, type AppState, type CrashReport, INITIAL, tryReduce } from "./appReducer";
 import type { ClockPort } from "./clock";
 import { cueFor } from "./cues";
+import { DAILY_DIFFICULTY } from "./daily";
 import { Observable } from "./observable";
 import { aiRngState } from "./seeds";
 import type { ThinkPort, ThinkResult } from "./think";
@@ -97,6 +98,8 @@ export interface GameView {
   announcement: Announcement | null;
   crash: CrashReport | null;
   paused: boolean;
+  /** The day of the daily challenge being played, or null for a regular match. */
+  daily: string | null;
 }
 
 const toError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
@@ -185,6 +188,7 @@ export class GameStore extends Observable {
       announcement: this.#announcement,
       crash: this.#crash,
       paused: this.#paused,
+      daily: this.#state.daily,
     };
     return this.#view;
   }
@@ -370,7 +374,7 @@ export class GameStore extends Observable {
    */
   #syncLoop(): void {
     const game = this.#state.game;
-    const key = [game, this.#paused, this.#crash, this.#opts.gameSpeed, this.#opts.difficulty];
+    const key = [game, this.#paused, this.#crash, this.#opts.gameSpeed, this.#difficulty()];
     if (key.every((v, i) => Object.is(v, this.#loopKey[i]))) return;
     this.#loopKey = key;
     this.#loopCancel?.();
@@ -383,7 +387,7 @@ export class GameStore extends Observable {
       // The turn stays on the winner, which is how the two delays tell human and AI apart. On
       // Greenhorn the losers' leftover cards are shown first (revealLeftovers), and the poster
       // waits a fixed ROUND_END.revealHoldMs more so they can be read.
-      const reveal = revealLeftovers(game, this.#opts.difficulty).length ? ROUND_END.revealHoldMs : 0;
+      const reveal = revealLeftovers(game, this.#difficulty()).length ? ROUND_END.revealHoldMs : 0;
       this.#loopCancel = this.#clock.after(landing + paced(game.turn === HUMAN ? ROUND_OVER_MS.human : ROUND_OVER_MS.ai, speed) + reveal, () => this.act({ type: "SCORE_ROUND" }));
       return;
     }
@@ -391,9 +395,14 @@ export class GameStore extends Observable {
     const seat = game.turn;
     if (game.players[seat].kind === "human") return;
     const extra = game.history.length === 0 ? FIRST_STEP_MS : 0;
-    const difficulty = this.#opts.difficulty;
+    const difficulty = this.#difficulty();
     const delay = landing + pacedThink(speed, this.#random()) + paced(extra, speed);
     this.#loopCancel = this.#think ? this.#thinkAhead(game, seat, difficulty, delay) : this.#clock.after(delay, () => this.actAi(seat, difficulty));
+  }
+
+  /** The opponents' level: the player's setting, or Regular for everyone in a daily challenge. */
+  #difficulty(): Difficulty {
+    return this.#state.daily ? DAILY_DIFFICULTY : this.#opts.difficulty;
   }
 
   /** Whether the loop has a timer armed (tests). */

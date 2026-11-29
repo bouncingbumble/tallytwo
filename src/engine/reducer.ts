@@ -20,7 +20,7 @@ import { classify } from "./combos";
 import { beats } from "./compare";
 import type { RuleConfig } from "./rules";
 import { roundScore } from "./scoring";
-import { type GameState, type Player, type PlayerKind, needThreeD } from "./state";
+import { type GameState, MATCH_ROUNDS, type Player, type PlayerKind, needThreeD } from "./state";
 
 export type Action =
   | { type: "DEAL"; seed: number }
@@ -53,6 +53,7 @@ export function deal(
   seats: readonly Seat[] = DEFAULT_SEATS,
   round = 1,
   totals: readonly number[] = [0, 0, 0, 0],
+  matchRounds = MATCH_ROUNDS,
 ): GameState {
   const rng = mulberry32(seed);
   const deck = shuffle(makeDeck(), rng);
@@ -84,6 +85,7 @@ export function deal(
     history: [],
     trickStart: 0,
     totals: totals.slice(),
+    matchRounds,
   };
 }
 
@@ -168,13 +170,13 @@ function scoreRound(g: GameState, a: Action): GameState {
 }
 
 function nextRound(g: GameState, seed: number): GameState {
-  return deal(seed, g.rules, seatsOf(g), g.round + 1, g.totals);
+  return deal(seed, g.rules, seatsOf(g), g.round + 1, g.totals, g.matchRounds);
 }
 
 export function reduce(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "DEAL":
-      return deal(action.seed, state.rules, seatsOf(state));
+      return deal(action.seed, state.rules, seatsOf(state), 1, [0, 0, 0, 0], state.matchRounds);
     case "PLAY":
       return play(state, action);
     case "PASS":

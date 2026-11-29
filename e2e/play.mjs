@@ -10,7 +10,7 @@
 // rect (src/phaser/probe.ts) and every visible text's size, all in logical px.
 //
 // The canvas fills the viewport at k = innerHeight / 440; no text under 11 CSS px
-// and no control under 44x44 CSS px on the title, How to play, Settings, the table and the
+// and no control under 44x44 CSS px on the title, How to play, the daily challenge, Settings, the table and the
 // poster; Settings opened from the title shows Done (not Quit game) and a switch is saved to
 // localStorage; a tap skips the deal; ?seed=3 deals seat 0 the 3♦ leftmost in a 13-card fan of
 // 96x128 cards at whole logical px; a swipe paints a selection and a swipe from a selected card
@@ -120,6 +120,13 @@ async function titleScreens(page, dev, k) {
   await checkSizes(page, dev, "how to play", k);
   await page.mouse.click(4 * k, (LOGICAL_H / 2) * k); // the dim outside the panel
   note(dev, "a tap on the dim closes How to play", (await until(() => sheet(page), (v) => v === "none")) === "none");
+
+  await tap(page, "title.daily", k);
+  await waitTarget(page, "daily.play");
+  await sleep(300);
+  await checkSizes(page, dev, "daily challenge", k);
+  await tap(page, "daily.close", k);
+  note(dev, "the daily challenge sheet opens from the title, offers today's, and its ✕ closes it", (await until(() => sheet(page), (v) => v === "none")) === "none");
 
   await tap(page, "title.settings", k);
   await waitTarget(page, "settings.switch.Straights may wrap");

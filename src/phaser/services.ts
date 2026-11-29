@@ -4,13 +4,18 @@
  */
 import type { Value } from "../game/observable";
 import type { Sheet } from "../game/selectors";
+import type { DailyStore } from "../game/dailyStore";
 import type { GameStore } from "../game/store";
 import type { SettingsStore } from "../settings/store";
 
 export interface Services {
   game: GameStore;
   settings: SettingsStore;
+  /** The daily challenge's results on this device. */
+  daily: DailyStore;
   sheet: Value<Sheet>;
+  /** Set by the daily sheet's Play: the title deals today's challenge through its doors and clears it. */
+  dailyRequest: Value<boolean>;
   /** A fixed ?seed= replays the same deal every time; without one, each deal draws a fresh seed. */
   seed: number | undefined;
   /** A render-time error (not an engine throw: those are the store's crash report). */

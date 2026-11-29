@@ -81,6 +81,19 @@ test("SCORE_ROUND before roundover is a no-op", () => {
   expect(appReduce(s, { type: "SCORE_ROUND" })).toBe(s);
 });
 
+test("NEW_MATCH with a daily day: 3 rounds under the standard rules whatever the settings say; SET_RULES leaves it alone; QUIT ends it", () => {
+  const s = appReduce(INITIAL, { type: "NEW_MATCH", seed: 9, rules: { ...DEFAULT_RULES, straightWrap: true }, daily: "2026-11-29" });
+  expect(s.daily).toBe("2026-11-29");
+  expect(s.game!.matchRounds).toBe(3);
+  expect(s.game!.rules).toEqual(DEFAULT_RULES);
+  expect(appReduce(s, { type: "SET_RULES", rules: { ...DEFAULT_RULES, straightWrap: true } })).toBe(s);
+  expect(appReduce(s, { type: "QUIT" }).daily).toBeNull();
+  // a regular match is 8 rounds and not a daily
+  const m = newMatch(INITIAL, 7);
+  expect(m.daily).toBeNull();
+  expect(m.game!.matchRounds).toBe(8);
+});
+
 test("QUIT -> game null, dealId kept", () => {
   const s = newMatch(INITIAL, 7);
   const q = appReduce(s, { type: "QUIT" });

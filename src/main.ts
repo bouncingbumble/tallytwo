@@ -12,6 +12,7 @@ import { directAudio } from "./audio/director";
 import { WebAudio } from "./audio/WebAudio";
 import { Value } from "./game/observable";
 import type { Sheet } from "./game/selectors";
+import { DailyStore } from "./game/dailyStore";
 import { GameStore } from "./game/store";
 import { bridge, bridgeShell } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
@@ -29,6 +30,7 @@ import { markDirty, renderOnDemand } from "./phaser/onDemand";
 import { installPerf, perfEnabled } from "./phaser/perf";
 import { BootScene } from "./phaser/scenes/Boot";
 import { CrashScene } from "./phaser/scenes/Crash";
+import { DailyScene } from "./phaser/scenes/Daily";
 import { HowToScene } from "./phaser/scenes/HowTo";
 import { PosterScene } from "./phaser/scenes/Poster";
 import { SettingsScene } from "./phaser/scenes/Settings";
@@ -60,7 +62,8 @@ function boot(): void {
   // keeps playing under it, which is what a card game should do (and what iOS did by default)
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (session) session.type = "ambient";
-  const settings = new SettingsStore(bridge.host ? bridgeStorage : webStorage); // a shell owns durable storage (docs/SHELL.md)
+  const storage = bridge.host ? bridgeStorage : webStorage; // a shell owns durable storage (docs/SHELL.md)
+  const settings = new SettingsStore(storage);
   const pick = () => ({ gameSpeed: settings.opts.gameSpeed, difficulty: settings.opts.difficulty });
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
@@ -71,10 +74,14 @@ function boot(): void {
     game.setOpts(pick());
   });
   void settings.hydrate();
+  // the daily challenge's results on this device, recorded as a daily is played
+  const daily = new DailyStore(storage);
+  daily.follow(game);
+  void daily.hydrate();
   bindMotion(() => settings.opts.motion); // Settings › Motion, read live by every tween (phaser/motion.ts)
   const sheet = new Value<Sheet>("none");
   const fault = new Value<Error | null>(null);
-  provide({ game, settings, sheet, seed: readSeed(), fault, update: updates, install });
+  provide({ game, settings, daily, sheet, dailyRequest: new Value<boolean>(false), seed: readSeed(), fault, update: updates, install });
   registerOffline(bridge.host); // a production build caches itself for offline play (platform/offline.ts)
   watchInstall(bridge.host); // the Title's "add to Home Screen" line
   directAudio(game, settings, sheet);
@@ -111,7 +118,7 @@ function boot(): void {
     input: { activePointers: 2 },
     banner: false,
     disableContextMenu: true,
-    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, CrashScene],
+    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, DailyScene, CrashScene],
   });
   // A throw inside a scene carries no CrashReport: show it on the error sheet instead of a frozen canvas.
   window.addEventListener("error", (e) => fault.set(e.error instanceof Error ? e.error : new Error(String(e.message))));

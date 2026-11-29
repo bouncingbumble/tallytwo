@@ -10,17 +10,21 @@ import { type Action, DEFAULT_SEATS, deal, reduce } from "../engine/reducer";
 import type { RuleConfig } from "../engine/rules";
 import type { GameState } from "../engine/state";
 import { clearPartitionCache } from "../ai/partition";
+import { DAILY_ROUNDS, DAILY_RULES } from "./daily";
 import { type GameLog, gameLog } from "./selectors";
 
 export interface AppState {
   game: GameState | null;
   /** Bumps on every deal; keys the deal animation. */
   dealId: number;
+  /** The day of the daily challenge being played ("2026-11-29"), or null for a regular match. */
+  daily: string | null;
 }
 
-export const INITIAL: AppState = { game: null, dealId: 0 };
+export const INITIAL: AppState = { game: null, dealId: 0, daily: null };
 
-export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
+/** NEW_MATCH with `daily` deals that day's challenge: DAILY_ROUNDS rounds under DAILY_RULES, whatever `rules` says. */
+export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
 
 const sameRules = (a: RuleConfig, b: RuleConfig): boolean => a.straightWrap === b.straightWrap;
 
@@ -40,11 +44,13 @@ export function appReduce(s: AppState, a: AppAction): AppState {
   switch (a.type) {
     case "NEW_MATCH":
       clearPartitionCache();
-      return { game: deal(a.seed, a.rules, DEFAULT_SEATS), dealId: s.dealId + 1 };
+      if (a.daily) return { game: deal(a.seed, DAILY_RULES, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily };
+      return { game: deal(a.seed, a.rules, DEFAULT_SEATS), dealId: s.dealId + 1, daily: null };
     case "QUIT":
-      return { game: null, dealId: s.dealId };
+      return { game: null, dealId: s.dealId, daily: null };
     case "SET_RULES": {
-      if (!s.game) return s;
+      // the daily challenge is the same for everyone: its rules never change mid-match
+      if (!s.game || s.daily) return s;
       const game = applyRules(s.game, a.rules);
       return game === s.game ? s : { ...s, game };
     }
@@ -52,7 +58,7 @@ export function appReduce(s: AppState, a: AppAction): AppState {
       return s; // the app deals through NEW_MATCH; the engine's DEAL has no phase guard
     case "NEXT_ROUND":
       if (!s.game || s.game.phase !== "scored") return s;
-      return { game: reduce(s.game, a), dealId: s.dealId + 1 };
+      return { ...s, game: reduce(s.game, a), dealId: s.dealId + 1 };
     case "SCORE_ROUND":
       if (!s.game || s.game.phase !== "roundover") return s;
       return { ...s, game: reduce(s.game, a) };

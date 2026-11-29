@@ -272,6 +272,9 @@ test("matchOver: a match is exactly ROUNDS_PER_MATCH = 8 rounds — true once ro
   expect(matchOver({ ...scored, phase: "playing" })).toBe(false);
   expect(matchOver({ ...scored, round: 9 })).toBe(true); // never reached: NEW_MATCH follows the final poster
   expect(matchOver(null)).toBe(false);
+  // a daily challenge ends after its third round
+  expect(matchOver({ ...scored, matchRounds: 3, round: 3 })).toBe(true);
+  expect(matchOver({ ...scored, matchRounds: 3, round: 2 })).toBe(false);
 });
 
 test("matchWinner: the clear leader; a tie goes to the last round's winner, else the lowest seat", () => {

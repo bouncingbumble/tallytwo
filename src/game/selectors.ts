@@ -7,7 +7,7 @@ import type { Combo } from "../engine/combos";
 import { type Action, DEFAULT_SEATS, deal, reduce } from "../engine/reducer";
 import type { RuleConfig } from "../engine/rules";
 import { roundScore } from "../engine/scoring";
-import { type GameState, type PlayRecord, type Player, needThreeD, publicView } from "../engine/state";
+import { type GameState, MATCH_ROUNDS, type PlayRecord, type Player, needThreeD, publicView } from "../engine/state";
 import { type Difficulty, chooseMove } from "../ai/choose";
 import { getPersonality } from "../ai/getPersonality";
 import { legalMoves } from "../ai/moves";
@@ -17,7 +17,7 @@ import { TENSION_THRESHOLD, type MusicTrack } from "../audio/sfxTable";
 import { COPY } from "./copy";
 import type { BarkKind } from "./cues";
 
-export type Sheet = "none" | "settings" | "howto";
+export type Sheet = "none" | "settings" | "howto" | "daily";
 
 export const HUMAN = 0;
 
@@ -181,11 +181,11 @@ export const roundWinner = (g: GameState | null): number | null => (g && g.phase
 export const revealLeftovers = (g: GameState | null, difficulty: Difficulty): number[] =>
   g && g.phase === "roundover" && difficulty === "easy" ? g.players.flatMap((p, i) => (p.kind === "ai" && p.hand.length > 0 ? [i] : [])) : [];
 
-/** A match is exactly this many rounds; there is no setting for it. */
-export const ROUNDS_PER_MATCH = 8;
+/** A regular match is this many rounds; there is no setting for it (a daily challenge is 3). */
+export const ROUNDS_PER_MATCH = MATCH_ROUNDS;
 
-/** The engine has no match concept; the match ends when round ROUNDS_PER_MATCH has been scored. */
-export const matchOver = (g: GameState | null): boolean => !!g && g.phase === "scored" && g.round >= ROUNDS_PER_MATCH;
+/** The match ends when its last round (GameState.matchRounds) has been scored. */
+export const matchOver = (g: GameState | null): boolean => !!g && g.phase === "scored" && g.round >= g.matchRounds;
 
 /** Highest tally; a tie goes to the seat that won the last round, else the lowest seat. */
 export function matchWinner(g: GameState): number {
@@ -208,7 +208,7 @@ export function musicFor(g: GameState | null, sheet: Sheet): MusicTrack | null {
 }
 
 /** The final round is being played: the match's last deal, until it is scored. */
-export const isFinalRound = (g: GameState | null): boolean => !!g && g.round === ROUNDS_PER_MATCH && g.phase !== "scored";
+export const isFinalRound = (g: GameState | null): boolean => !!g && g.round === g.matchRounds && g.phase !== "scored";
 
 /** Who leads the tally going into the final round: every seat on the highest total. */
 export function tallyLeaders(g: GameState): number[] {
@@ -279,7 +279,7 @@ export function gameLog(g: GameState): GameLog {
 /** Rebuild the logged position: deal the same round, replay the history. */
 export function replayLog(log: GameLog): GameState {
   const seats = log.final.players.map((p) => ({ name: p.name, kind: p.kind, ...(p.personality !== undefined ? { personality: p.personality } : {}) }));
-  let g = deal(log.seed, log.rules, seats.length ? seats : DEFAULT_SEATS, log.round, log.totals);
+  let g = deal(log.seed, log.rules, seats.length ? seats : DEFAULT_SEATS, log.round, log.totals, log.final.matchRounds ?? MATCH_ROUNDS);
   for (const a of historyToActions(log.history)) g = reduce(g, a);
   if (log.final.phase === "scored" && g.phase === "roundover") g = reduce(g, { type: "SCORE_ROUND" });
   return g;

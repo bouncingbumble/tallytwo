@@ -3,11 +3,38 @@ export const COPY = {
   title: {
     name: "Tally Two",
     deal: "Deal me in",
+    daily: "Daily challenge",
+    /** The daily button once today's has been played. */
+    dailyDone: (total: number) => `Today's daily: ${total > 0 ? "+" : ""}${total}`,
     howto: "How to play",
     settings: "Settings",
     update: "New version ready · tap to update",
     install: "Play offline · add to Home Screen",
     installIOS: "Tap Share (or ··· › Share), then “Add to Home Screen”",
+  },
+  /** The daily challenge's sheet (phaser/scenes/Daily.ts) and its place at the table. */
+  daily: {
+    title: "Daily challenge",
+    blurb: "Three rounds, the same deal for everyone today, against Regular opponents. One try a day.",
+    play: "Play today's challenge",
+    notYet: "Not played yet today.",
+    inProgress: (rounds: number) => `Started: ${rounds} of 3 rounds scored. One try a day.`,
+    today: (total: number, place: number | null) => `Today: ${total > 0 ? "+" : ""}${total}${place ? ` · ${["1st", "2nd", "3rd", "4th"][place - 1]} at the table` : ""}`,
+    comeBack: "A new challenge at midnight.",
+    played: "Played",
+    streak: "Streak",
+    best: "Best",
+    average: "Average",
+    wins: "Wins",
+    board: "Your best days",
+    empty: "Finish a daily challenge to start your board.",
+    day: "Day",
+    score: "Score",
+    place: "Place",
+    /** The table's corner plaque during a daily: "Daily 2/3". */
+    plaque: "Daily",
+    /** Settings, while a daily is being played. */
+    fixed: "Today's daily uses the standard rules and Regular opponents.",
   },
   /** The gate shown while a phone is held upright (platform/rotateGate.ts). */
   rotate: {
@@ -46,6 +73,7 @@ export const COPY = {
   poster: {
     wanted: "WANTED",
     finalTally: "FINAL TALLY",
+    dailyTally: "DAILY TALLY",
     reward: (n: number) => `$${n}`,
     rewardLine: "reward for an empty hand",
     overRounds: (n: number, rounds: number) => `$${n} over ${rounds} rounds`,
@@ -55,6 +83,8 @@ export const COPY = {
     tally: "Tally",
     nextRound: "Next round",
     newMatch: "New match",
+    /** The daily challenge's last poster: to the results. */
+    leaderboard: "Leaderboard",
     /** Leave the table for the title. */
     quit: "Hit the bar (quit)",
   },

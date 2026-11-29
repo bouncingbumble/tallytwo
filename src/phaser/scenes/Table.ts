@@ -175,7 +175,7 @@ export class TableScene extends BaseScene {
     const f = fit();
     const ins = env.insets.get();
     const clear = clearFor(ins.left / f.k, ins.right / f.k);
-    this.#buttons = bandButtons(this.app.settings.opts).length;
+    this.#buttons = bandButtons(this.app.settings.opts, this.app.game.view.daily !== null).length;
     const t = (this.#t = tableLayout({ width: W, clear, buttons: this.#buttons }));
     this.#seats = [];
     this.#last = null;
@@ -264,7 +264,7 @@ export class TableScene extends BaseScene {
     this.watch(this.app.settings, () => {
       // Flick to play or Hints switched: the band's buttons change, so the table is laid out again
       // (as for a new viewport: every card glides from where it was)
-      if (bandButtons(this.app.settings.opts).length !== this.#buttons) this.scene.restart({ resumed: true, carry: this.carry(), animate: false });
+      if (bandButtons(this.app.settings.opts, this.app.game.view.daily !== null).length !== this.#buttons) this.scene.restart({ resumed: true, carry: this.carry(), animate: false });
       else this.#render(true);
     });
     this.#render();

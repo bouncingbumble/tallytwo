@@ -120,6 +120,11 @@ export class SettingsScene extends SheetScene {
       target(this, "settings.done", done, { w, h: TAP });
       return y + TAP;
     }
+    if (game.view.daily) {
+      const note = text(this, 0, y, COPY.daily.fixed, { size: FS_MIN, color: CSS.amber, wrap: w });
+      c.add(note);
+      y += Math.round(note.height) - 4 + 8;
+    }
     c.add(text(this, 0, y, t.seedLine(g.seed, g.round), { size: FS_MIN, color: CSS.dust }));
     y += 26;
     const bw = Math.floor((w - 16) / 3);

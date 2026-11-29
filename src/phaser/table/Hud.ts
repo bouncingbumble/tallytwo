@@ -16,10 +16,11 @@ import { CSS, FS_EM, FS_MIN, TAP } from "../theme";
 import { target } from "../probe";
 import { Button, IconButton } from "../widgets";
 
-/** Which buttons the band shows, left to right, for these settings. */
-export function bandButtons(o: Pick<Opts, "flick" | "hints" | "playButton">): ("hint" | "pass" | "play")[] {
+/** Which buttons the band shows, left to right. No Hint in a daily challenge: the same help for everyone. */
+export function bandButtons(o: Pick<Opts, "flick" | "hints" | "playButton">, daily = false): ("hint" | "pass" | "play")[] {
+  const hint = o.hints && !daily;
   const play = o.playButton || !o.flick;
-  return [...(o.hints ? (["hint"] as const) : []), "pass", ...(play ? (["play"] as const) : [])];
+  return [...(hint ? (["hint"] as const) : []), "pass", ...(play ? (["play"] as const) : [])];
 }
 
 export class HudView {
@@ -86,12 +87,14 @@ export class HudView {
       label.setX(x);
       n.setX(x + lw);
     };
-    centre(this.#round, this.#roundN, String(g.round));
+    // "Round 4", or "Daily 2/3" in a daily challenge
+    this.#round.setText((v.daily ? COPY.daily.plaque : COPY.topbar.round) + " ");
+    centre(this.#round, this.#roundN, v.daily ? `${g.round}/${g.matchRounds}` : String(g.round));
     const total = g.totals[HUMAN];
     centre(this.#you, this.#tallyN, (total > 0 ? "+" : "") + total);
 
     // the buttons, right-aligned in the band, side by side
-    this.#shown = bandButtons(opts);
+    this.#shown = bandButtons(opts, v.daily !== null);
     const ctl = this.#t.controls;
     let bx = ctl.x + ctl.w - this.#shown.length * CTRL_BTN_W - (this.#shown.length - 1) * CTRL_GAP;
     for (const [k, b] of [["hint", this.#hint], ["pass", this.#pass], ["play", this.#play]] as const) {

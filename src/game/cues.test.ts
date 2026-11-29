@@ -9,7 +9,7 @@ import { type Action, deal, reduce } from "../engine/reducer";
 import { DEFAULT_RULES } from "../engine/rules";
 import type { GameState } from "../engine/state";
 import { legalMoves } from "../ai/moves";
-import { FINAL_ROUND, cueFor } from "./cues";
+import { cueFor } from "./cues";
 import { HUMAN, ROUNDS_PER_MATCH } from "./selectors";
 
 const dealWhere = (pred: (g: GameState) => boolean, label: string): GameState => {
@@ -183,9 +183,11 @@ test("a play that leaves a hand on one card -> lastCard; emptying it is roundWin
 });
 
 test("the deal of the match's final round is announced", () => {
-  expect(FINAL_ROUND).toBe(ROUNDS_PER_MATCH);
   const g = humanLead();
+  expect(g.matchRounds).toBe(ROUNDS_PER_MATCH);
   const last = { ...g, round: ROUNDS_PER_MATCH };
   expect(cueFor(g, { type: "NEXT_ROUND", seed: 2 }, last)).toEqual({ sfx: ["finalRound"], dealRoll: true, finalRound: true });
   expect(cueFor(g, { type: "NEXT_ROUND", seed: 2 }, { ...g, round: ROUNDS_PER_MATCH - 1 })).toEqual({ sfx: [], dealRoll: true });
+  // a daily challenge's three rounds: the third is the final one
+  expect(cueFor(g, { type: "NEXT_ROUND", seed: 2 }, { ...g, matchRounds: 3, round: 3 })).toEqual({ sfx: ["finalRound"], dealRoll: true, finalRound: true });
 });

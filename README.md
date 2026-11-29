@@ -10,6 +10,8 @@ Big Two — the Hong Kong climbing card game — played four-handed in a saloon:
 
 Thirteen cards each; whoever holds the 3♦ leads the round and must play it. Play singles, pairs or five-card hands that beat what is on the table, or pass; a seat that passed may play again when the trick comes back round, and three passes clear the trick to whoever played last. The first to empty their hand wins the round and collects one point per card from each loser (doubled at ten or more cards, tripled at thirteen). A match is eight rounds.
 
+**Daily challenge.** Three rounds dealt from the day's date, so every player gets the same cards, against Regular opponents under the standard rules, with no Hint button; one try a day (an attempt counts from its first deal). The score is your tally after the three rounds. The title's Daily challenge sheet shows today's result, your record on this device (played, streak, best, average, wins) and your best days. The results live on the device only (`src/game/daily.ts`, `dailyStore.ts`); the seeds depend only on the day and round, so a shared online leaderboard can be added without changing a deal.
+
 Settings: opponents (Greenhorn, Regular, Card sharp), Game speed (slow, normal, fast), Hints (the Hint button), wrap-around straights, card sounds on or off, music and card-sound volume, motion (auto, full, reduced), swipe to select, flick to play, and the Play button (on by default; always shown while flick to play is off). A first-time player starts on Greenhorn with hints on.
 
 ## Run it

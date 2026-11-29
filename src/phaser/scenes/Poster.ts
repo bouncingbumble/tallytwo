@@ -17,6 +17,7 @@
  */
 import type Phaser from "phaser";
 import { COPY } from "../../game/copy";
+import { seedFor } from "../../game/daily";
 import { newSeed } from "../../game/seeds";
 import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows } from "../../game/selectors";
 import { EASE, MOTION, POSTER } from "../../game/timing";
@@ -66,7 +67,9 @@ export class PosterScene extends BaseScene {
   create(): void {
     this.setup();
     const { W, H } = this;
-    const { game, settings } = this.app;
+    const { game, settings, sheet } = this.app;
+    /** The day, when this is a daily challenge: its next deal is the day's, and its last poster leads to the board. */
+    const daily = game.view.daily;
     const g = game.game;
     const deltas = roundDeltas(g);
     const roundWin = roundWinner(g);
@@ -83,7 +86,7 @@ export class PosterScene extends BaseScene {
 
     const final = matchOver(g);
     const winner = final ? matchWinner(g) : roundWin;
-    const title = final ? COPY.poster.finalTally : COPY.poster.wanted;
+    const title = final ? (daily ? COPY.poster.dailyTally : COPY.poster.finalTally) : COPY.poster.wanted;
     const ranked = scoreRows(g, deltas);
     // laid out in last round's order; each row slides to its place in `ranked` after the count
     const rows = rowsBeforeRound(ranked);
@@ -163,9 +166,16 @@ export class PosterScene extends BaseScene {
     const go = (a: () => void) => () => this.#leave(a);
     // a tap on a button that is still asleep finishes the count too (it does not act)
     const skip = () => this.#finish();
-    const primary = final
-      ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
-      : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: newSeed(g.round + 1) })), onDisabledTap: skip });
+    const toBoard = () => {
+      game.act({ type: "QUIT" });
+      sheet.set("daily");
+    };
+    const primary =
+      final && daily
+        ? new Button(this, 0, by, bw, TAP, COPY.poster.leaderboard, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
+        : final
+          ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
+          : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: seedFor(daily, g.round + 1) })), onDisabledTap: skip });
     const quit = new Button(this, bw + 8, by, inner - bw - 8, TAP, COPY.poster.quit, { kind: "ghostDark", onClick: go(() => game.act({ type: "QUIT" })), onDisabledTap: skip });
     this.#buttons = [primary, quit];
     layer.add([primary, quit]);

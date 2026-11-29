@@ -17,6 +17,7 @@
  */
 import Phaser from "phaser";
 import { COPY } from "../../game/copy";
+import { dailySeed } from "../../game/daily";
 import { newSeed } from "../../game/seeds";
 import { DOORS_FRAMES_MS, DOORS_MS, EASE, MOTION, TITLE, TRANSITION } from "../../game/timing";
 import { WIDE_W } from "../../platform/env";
@@ -164,7 +165,7 @@ export class TitleScene extends BaseScene {
     standing(this, sx + 266, floor, "stool");
     standing(this, sx + 300, floor, "plant");
 
-    // the menu: the painting over three buttons
+    // the menu: the painting over Deal me in, the daily challenge, and How to play beside Settings
     const mx = left + SCENE_W + gap;
     const btnH = 60;
     const menuH = 94 + 14 + 3 * btnH + 2 * 10;
@@ -173,9 +174,10 @@ export class TitleScene extends BaseScene {
     art(this, mx + Math.floor((menuW - 86) / 2), my, "painting");
     const by = my + 94 + 14;
     const menu = this.add.container(0, 0);
-    const { game, settings, sheet } = this.app;
+    const { game, settings, sheet, daily, dailyRequest } = this.app;
 
-    const deal = () => {
+    /** Through the doors into a regular match, or into today's daily challenge. */
+    const deal = (isDaily = false) => {
       if (this.#dealing) return; // the doors are already swinging: a double tap deals once
       this.#dealing = true;
       this.#quiet();
@@ -192,20 +194,41 @@ export class TitleScene extends BaseScene {
         ajar.setVisible(false);
         open.setVisible(true);
       });
-      const go = () => game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: settings.rules });
+      const day = daily.today;
+      const go = () =>
+        isDaily
+          ? game.act({ type: "NEW_MATCH", seed: dailySeed(day, 1), rules: settings.rules, daily: day })
+          : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: settings.rules });
       this.after(DOORS_MS, () => this.#throughDoors(doorsX + 93, doorsY + 79, go));
     };
-    const openSheet = (s: "howto" | "settings") => {
+    const openSheet = (s: "howto" | "settings" | "daily") => {
       void game.audio.init();
       sheet.set(s);
     };
-    const bDeal = new Button(this, mx, by, menuW, btnH, COPY.title.deal, { kind: "primary", onClick: deal });
-    const bHow = new Button(this, mx, by + btnH + 10, menuW, btnH, COPY.title.howto, { kind: "ghost", onClick: () => openSheet("howto") });
-    const bSet = new Button(this, mx, by + 2 * (btnH + 10), menuW, btnH, COPY.title.settings, { kind: "ghost", onClick: () => openSheet("settings") });
-    menu.add([bDeal, bHow, bSet]);
+    const bDeal = new Button(this, mx, by, menuW, btnH, COPY.title.deal, { kind: "primary", onClick: () => deal() });
+    // the daily challenge opens its sheet: today's status, the player's board, and Play
+    const bDaily = new Button(this, mx, by + btnH + 10, menuW, btnH, COPY.title.daily, { kind: "normal", onClick: () => openSheet("daily") });
+    const halfW = Math.floor((menuW - 8) / 2);
+    const bHow = new Button(this, mx, by + 2 * (btnH + 10), halfW, btnH, COPY.title.howto, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("howto") });
+    const bSet = new Button(this, mx + menuW - halfW, by + 2 * (btnH + 10), halfW, btnH, COPY.title.settings, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("settings") });
+    menu.add([bDeal, bDaily, bHow, bSet]);
     target(this, "title.deal", bDeal, { w: menuW, h: btnH });
-    target(this, "title.howto", bHow, { w: menuW, h: btnH });
-    target(this, "title.settings", bSet, { w: menuW, h: btnH });
+    target(this, "title.daily", bDaily, { w: menuW, h: btnH });
+    target(this, "title.howto", bHow, { w: halfW, h: btnH });
+    target(this, "title.settings", bSet, { w: halfW, h: btnH });
+    // once today's is done, the button says how it went
+    const dailyLabel = () => {
+      const mine = daily.todays;
+      bDaily.setLabel(mine?.done ? COPY.title.dailyDone(mine.total) : COPY.title.daily);
+    };
+    dailyLabel();
+    this.watch(daily, dailyLabel);
+    // the daily sheet's Play: through the doors into today's challenge
+    this.watch(dailyRequest, () => {
+      if (!dailyRequest.get()) return;
+      dailyRequest.set(false);
+      deal(true);
+    });
     menu.setVisible(settings.loaded);
     this.watch(settings, () => menu.setVisible(settings.loaded));
 
