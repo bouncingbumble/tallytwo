@@ -70,6 +70,7 @@ export class PosterScene extends BaseScene {
     const { game, settings, sheet } = this.app;
     /** The day, when this is a daily challenge: its next deal is the day's, and its last poster leads to the board. */
     const daily = game.view.daily;
+    const practice = game.view.practice;
     const g = game.game;
     const deltas = roundDeltas(g);
     const roundWin = roundWinner(g);
@@ -86,7 +87,7 @@ export class PosterScene extends BaseScene {
 
     const final = matchOver(g);
     const winner = final ? matchWinner(g) : roundWin;
-    const title = final ? (daily ? COPY.poster.dailyTally : COPY.poster.finalTally) : COPY.poster.wanted;
+    const title = final ? (daily ? (practice ? COPY.poster.practiceTally : COPY.poster.dailyTally) : COPY.poster.finalTally) : COPY.poster.wanted;
     const ranked = scoreRows(g, deltas);
     // laid out in last round's order; each row slides to its place in `ranked` after the count
     const rows = rowsBeforeRound(ranked);
@@ -168,11 +169,11 @@ export class PosterScene extends BaseScene {
     const skip = () => this.#finish();
     const toBoard = () => {
       game.act({ type: "QUIT" });
-      sheet.set("daily");
+      sheet.set(practice ? "archive" : "daily");
     };
     const primary =
       final && daily
-        ? new Button(this, 0, by, bw, TAP, COPY.poster.leaderboard, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
+        ? new Button(this, 0, by, bw, TAP, practice ? COPY.poster.pastChallenges : COPY.poster.leaderboard, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
         : final
           ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
           : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: seedFor(daily, g.round + 1) })), onDisabledTap: skip });

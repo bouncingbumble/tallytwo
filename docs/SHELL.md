@@ -33,8 +33,12 @@ Every message, both ways, is
 | `score` | `{ round, totals }` | a round has been scored; `totals` is the running match tally, one number per seat (seat 0 is the player). |
 | `matchOver` | `{ winner, totals }` | the eighth round has been scored; `winner` is a seat index. Sent in the same tick as that round's `score`. |
 | `haptic` | `{ kind: "slap" \| "win" \| "deal" }` | `slap`: a play landed on the felt (any seat); `win`: that play emptied a hand; `deal`: a deal roll started. Map to `UIImpactFeedbackGenerator` light / `UINotificationFeedbackGenerator` success / a soft tick, or ignore. |
-| `settings:get` | `{}` | **request** (carries `id`): the app is hydrating. Reply with `settings`. |
-| `settings:set` | `{ json }` | **request** (carries `id`): persist `json` (an opaque string — the app's whole settings blob, one per install). Reply with `settings` to acknowledge. |
+| `settings:get` | `{ key }` | **request** (carries `id`): the app is hydrating the blob named `key` (`tallytwo.settings`, `tallytwo.daily`, `tallytwo.unlock`; absent means `tallytwo.settings`). Reply with `settings`. |
+| `settings:set` | `{ json, key }` | **request** (carries `id`): persist `json` (an opaque string) under `key` (absent: `tallytwo.settings`), one blob per key. Reply with `settings` to acknowledge. |
+| `purchase:status` | `{ productId }` | **request**, at launch: is the Full house unlock owned? Reply `purchase { id, owned }` from a **verified** entitlement (StoreKit 2 `Transaction.currentEntitlement(for:)`). The app waits 5 s, then keeps what it remembered. |
+| `purchase:product` | `{ productId }` | **request**: reply `purchase { id, owned, price }` with the product's localized `displayPrice` ("$1.99"), or `price: null` when the store has no such product. |
+| `purchase:buy` | `{ productId }` | **request**: show the purchase sheet; reply `purchase { id, owned, result }` when it closes. `result`: `purchased`, `cancelled`, `pending` (Ask to Buy, SCA) or `failed`. The app waits up to 10 minutes. |
+| `purchase:restore` | `{ productId }` | **request**: `AppStore.sync()`, then reply `purchase { id, owned }`. Apple requires a Restore button; the app's unlock sheet has one. |
 
 ## 4. Host → app
 
@@ -43,15 +47,62 @@ Every message, both ways, is
 | `pause` | `{}` (optional) | no AI timer fires and the audio context suspends until `resume`. Send it on `applicationWillResignActive` / `onPause`; the hidden-tab pause still works on its own. |
 | `resume` | `{}` (optional) | the AI loop and the audio resume. |
 | `settings` | `{ id, json }` | the reply to `settings:get` (`json`: the stored string, or `null` when nothing is stored yet) and to `settings:set` (echo the json). `id` must be the request's. |
+| `purchase` | `{ id, owned, price?, result? }` | the reply to any `purchase:*` request. `owned` (a boolean) is required; a reply without it is dropped. |
 | `insets` | `{ top, right, bottom, left }` | CSS px of the web view. They replace the browser's `env(safe-area-inset-*)`: the table divides them by k into logical px and clears the larger side's inset on both sides, so it stays centred. Resend on rotation. Negative values clamp to 0. |
 
 Anything else is dropped silently.
 
-## 5. Settings: the host owns durable storage
+## 5. Storage: the host owns durable storage
 
 In a host the app's `StoragePort` is `bridgeStorage`: `get` sends `settings:get` and waits **1500 ms** for the `settings` reply; `set` sends `settings:set` and waits the same for its acknowledgement. The host's answer wins — a `null` json means "fresh install", not "read localStorage". If a request times out (a parent page that does not implement the protocol), the port falls back to `webStorage` (localStorage) for that call and for the rest of the page's life, so a host that is silent once costs one 1.5-s wait, not one per write.
 
 Why: Safari partitions an iframe's localStorage by the top-level site and can clear it under storage pressure, and a WKWebView's website data goes with the app's cache. `UserDefaults` / `SharedPreferences` / the parent page's own storage is the only place the settings survive.
+
+## 5b. Purchases: the Full house unlock
+
+One non-consumable in App Store Connect, product id **`tallytwo.fullhouse`**, $1.99. It opens Card sharp opponents, the daily challenge's full history and its archive of past days (`src/game/unlock.ts`). The shell owns StoreKit; the app only asks (`src/platform/purchase.ts`). At launch the app asks `purchase:status`: `owned: true` unlocks, `owned: false` relocks an unlock that came from the store (a refund, another Apple ID), no answer keeps what the device remembers (`tallytwo.unlock`). Listen to `Transaction.updates` for the app's life and finish every transaction; a purchase approved later (Ask to Buy) is picked up by the next `purchase:status`.
+
+```swift
+import StoreKit
+let productId = "tallytwo.fullhouse"
+
+func owned() async -> Bool {
+  if case .verified(let t) = await Transaction.currentEntitlement(for: productId) { return t.revocationDate == nil }
+  return false
+}
+
+// in userContentController(_:didReceive:), for the purchase:* types:
+case "purchase:status":
+  Task { reply("purchase", id: msg["id"], ["owned": await owned()]) }
+case "purchase:product":
+  Task {
+    let product = try? await Product.products(for: [productId]).first
+    reply("purchase", id: msg["id"], ["owned": await owned(), "price": product?.displayPrice as Any])
+  }
+case "purchase:buy":
+  Task {
+    var result = "failed"
+    if let product = try? await Product.products(for: [productId]).first,
+       let outcome = try? await product.purchase() {
+      switch outcome {
+      case .success(.verified(let t)): await t.finish(); result = "purchased"
+      case .success(.unverified): result = "failed"
+      case .userCancelled: result = "cancelled"
+      case .pending: result = "pending"
+      @unknown default: result = "failed"
+      }
+    }
+    reply("purchase", id: msg["id"], ["owned": await owned(), "result": result])
+  }
+case "purchase:restore":
+  Task { try? await AppStore.sync(); reply("purchase", id: msg["id"], ["owned": await owned()]) }
+
+func reply(_ type: String, id: Any?, _ payload: [String: Any]) {
+  var p = payload; p["id"] = id ?? 0; send(type, p)
+}
+```
+
+Test with an Xcode StoreKit configuration file first (no App Store Connect needed), then with sandbox testers in TestFlight. In a browser the app uses a pretend store instead: in a dev build, or with `?purchases=test` on any build.
 
 ## 6. Embed recipes
 
@@ -80,10 +131,13 @@ func userContentController(_ c: WKUserContentController, didReceive m: WKScriptM
         msg["tally"] as? Int == 1, let type = msg["type"] as? String else { return }
   switch type {
   case "ready": sendInsets(); if UIApplication.shared.applicationState != .active { send("pause") }
-  case "settings:get": reply(id: msg["id"], json: UserDefaults.standard.string(forKey: "tallytwo.settings"))
+  case "settings:get":
+    let key = (msg["payload"] as? [String: Any])?["key"] as? String ?? "tallytwo.settings"
+    reply(id: msg["id"], json: UserDefaults.standard.string(forKey: key))
   case "settings:set":
-    let json = (msg["payload"] as? [String: Any])?["json"] as? String
-    UserDefaults.standard.set(json, forKey: "tallytwo.settings"); reply(id: msg["id"], json: json)
+    let payload = msg["payload"] as? [String: Any]
+    let key = payload?["key"] as? String ?? "tallytwo.settings", json = payload?["json"] as? String
+    UserDefaults.standard.set(json, forKey: key); reply(id: msg["id"], json: json)
   case "haptic": haptic((msg["payload"] as? [String: Any])?["kind"] as? String)
   case "score", "matchOver": break   // Game Center, analytics, whatever you like
   default: break

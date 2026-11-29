@@ -25,7 +25,8 @@ function fakeBridge(host: Bridge["host"], reply: ((sent: Sent) => InboundPayload
     request: (type, payload, timeoutMs) => {
       sent.push({ type, payload });
       if (reply === "silent") return new Promise((_, reject) => setTimeout(() => reject(new Error(`bridge: ${type} timed out after ${timeoutMs} ms`)), timeoutMs));
-      return Promise.resolve({ id: ++id, json: reply({ type, payload }) });
+      // the storage port only ever sends settings:* requests, answered with a `settings` reply
+      return Promise.resolve({ id: ++id, json: reply({ type, payload }) } as never);
     },
   };
 }
@@ -39,7 +40,7 @@ test("get: the host's reply wins over the fallback, and a null reply stays null"
   const host = fakeBridge("ios", () => "from-host");
   const port = createBridgeStorage(host, fallback, 50);
   await expect(port.get("tallytwo.settings")).resolves.toBe("from-host");
-  expect(host.sent).toEqual([{ type: "settings:get", payload: {} }]);
+  expect(host.sent).toEqual([{ type: "settings:get", payload: { key: "tallytwo.settings" } }]);
 
   const empty = createBridgeStorage(fakeBridge("android", () => null), fallback, 50);
   await expect(empty.get("tallytwo.settings")).resolves.toBeNull(); // nothing stored natively != read localStorage
@@ -62,7 +63,7 @@ test("set writes through to the host and leaves the fallback alone", async () =>
   const host = fakeBridge("ios", ({ payload }) => ("json" in payload ? payload.json : null));
   const port = createBridgeStorage(host, fallback, 50);
   await expect(port.set("tallytwo.settings", '{"opts":{"music":false}}')).resolves.toBeUndefined();
-  expect(host.sent).toEqual([{ type: "settings:set", payload: { json: '{"opts":{"music":false}}' } }]);
+  expect(host.sent).toEqual([{ type: "settings:set", payload: { json: '{"opts":{"music":false}}', key: "tallytwo.settings" } }]);
   expect(fallback.data.size).toBe(0);
 });
 

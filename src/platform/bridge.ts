@@ -16,7 +16,7 @@
  * under node; the app only ever uses the `bridge` singleton below.
  */
 import type { ShellPort } from "../game/store";
-import { type InboundPayloads, type InboundType, type Insets, type OutboundMessage, type OutboundPayloads, type OutboundType, type RequestType, decode, encode, envelope, isRequestType, replyId } from "./bridgeProtocol";
+import { type InboundPayloads, type InboundType, type Insets, type OutboundMessage, type OutboundPayloads, type OutboundType, type ReplyOf, type RequestType, decode, encode, envelope, isRequestType, replyId } from "./bridgeProtocol";
 
 export type Host = "ios" | "android" | "iframe" | null;
 
@@ -28,8 +28,8 @@ export interface Bridge {
   readonly insets: Insets | null;
   /** Fire and forget; a no-op with no host. */
   send<K extends OutboundType>(type: K, payload: OutboundPayloads[K]): void;
-  /** Send with an id and wait for the `settings` reply; rejects after `timeoutMs` or with no host. */
-  request<K extends RequestType>(type: K, payload: OutboundPayloads[K], timeoutMs: number): Promise<InboundPayloads["settings"]>;
+  /** Send with an id and wait for its reply (`settings` or `purchase`); rejects after `timeoutMs` or with no host. */
+  request<K extends RequestType>(type: K, payload: OutboundPayloads[K], timeoutMs: number): Promise<ReplyOf<K>>;
   /** Subscribe to one inbound type; returns the unsubscribe. */
   on<K extends InboundType>(type: K, handler: (payload: InboundPayloads[K]) => void): () => void;
 }
@@ -53,7 +53,7 @@ export function detectHost(win: HostWindow | undefined): Host {
 
 type Handler = (payload: unknown) => void;
 interface Pending {
-  resolve(payload: InboundPayloads["settings"]): void;
+  resolve(payload: unknown): void;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -83,7 +83,7 @@ export function createBridge(win: HostWindow | undefined): Bridge {
     else if (msg.type === "resume") paused = false;
     else if (msg.type === "insets") insets = msg.payload;
     const id = replyId(msg);
-    if (id !== null && msg.type === "settings") {
+    if (id !== null) {
       const p = pending.get(id);
       if (p) {
         pending.delete(id);
@@ -114,12 +114,12 @@ export function createBridge(win: HostWindow | undefined): Bridge {
     request(type, payload, timeoutMs) {
       if (!host || !isRequestType(type)) return Promise.reject(new Error(`bridge: no host for ${type}`));
       const id = nextId++;
-      return new Promise((resolve, reject) => {
+      return new Promise<ReplyOf<typeof type>>((resolve, reject) => {
         const timer = setTimeout(() => {
           pending.delete(id);
           reject(new Error(`bridge: ${type} timed out after ${timeoutMs} ms`));
         }, timeoutMs);
-        pending.set(id, { resolve, timer });
+        pending.set(id, { resolve: (p) => resolve(p as ReplyOf<typeof type>), timer });
         deliver(envelope(type, payload, id));
       });
     },

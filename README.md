@@ -12,6 +12,8 @@ Thirteen cards each; whoever holds the 3♦ leads the round and must play it. Pl
 
 **Daily challenge.** Three rounds dealt from the day's date, so every player gets the same cards, against Regular opponents under the standard rules, with no Hint button; one try a day (an attempt counts from its first deal). The score is your tally after the three rounds. The title's Daily challenge sheet shows today's result, your record on this device (played, streak, best, average, wins) and your best days. The results live on the device only (`src/game/daily.ts`, `dailyStore.ts`); the seeds depend only on the day and round, so a shared online leaderboard can be added without changing a deal.
 
+**Full house.** A one-time $1.99 unlock (App Store non-consumable `tallytwo.fullhouse`, bought through the iPhone shell's StoreKit, docs/SHELL.md §5b) that opens Card sharp opponents, the daily challenge's whole history (without it the record and best days cover the last week) and Past challenges: any of the last 30 days' challenges, played as practice that never touches the record. In a browser there is no store: a dev build, or `?purchases=test` on any build, uses a pretend one ($1.99, always succeeds, "Lock again" to retry). `src/game/unlock.ts`, `unlockStore.ts`, `src/platform/purchase.ts`.
+
 Settings: opponents (Greenhorn, Regular, Card sharp), Game speed (slow, normal, fast), Hints (the Hint button), wrap-around straights, card sounds on or off, music and card-sound volume, motion (auto, full, reduced), swipe to select, flick to play, and the Play button (on by default; always shown while flick to play is off). A first-time player starts on Greenhorn with hints on.
 
 ## Run it

@@ -88,7 +88,7 @@ export class HudView {
       n.setX(x + lw);
     };
     // "Round 4", or "Daily 2/3" in a daily challenge
-    this.#round.setText((v.daily ? COPY.daily.plaque : COPY.topbar.round) + " ");
+    this.#round.setText((v.daily ? (v.practice ? COPY.daily.plaquePractice : COPY.daily.plaque) : COPY.topbar.round) + " ");
     centre(this.#round, this.#roundN, v.daily ? `${g.round}/${g.matchRounds}` : String(g.round));
     const total = g.totals[HUMAN];
     centre(this.#you, this.#tallyN, (total > 0 ? "+" : "") + total);

@@ -3,7 +3,9 @@ import type Phaser from "phaser";
 import type { AppAction } from "../game/appReducer";
 import type { Value } from "../game/observable";
 import type { Sheet } from "../game/selectors";
+import type { DailyStore } from "../game/dailyStore";
 import type { GameStore } from "../game/store";
+import type { UnlockStore } from "../game/unlockStore";
 import type { GameState } from "../engine/state";
 import type { SettingsStore } from "../settings/store";
 
@@ -14,6 +16,8 @@ declare global {
       readonly game: GameState | null;
       store?: GameStore;
       settings?: SettingsStore;
+      unlock?: UnlockStore;
+      daily?: DailyStore;
       sheet?: Value<Sheet>;
       phaser?: Phaser.Game;
       /** Geometry for e2e/play.mjs: the fit, the running scenes and the hand's card rects in logical px. */

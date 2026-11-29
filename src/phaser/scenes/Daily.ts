@@ -2,9 +2,12 @@
  * The daily challenge's sheet: what today's is, whether it has been played (and the score), the
  * player's record on this device (played, streak, best, average, wins), and the board of their
  * best days with today's row picked out. Play starts today's through the title's doors
- * (services.dailyRequest); it is only offered while today's has not been started.
+ * (services.dailyRequest); it is only offered while today's has not been started. Without Full
+ * house the record and the board cover the last week only; Past challenges opens the archive.
  */
 import { COPY } from "../../game/copy";
+import { FREE_HISTORY_DAYS, canUse } from "../../game/unlock";
+import { openUnlock } from "./Unlock";
 import { signed } from "../table/Seat";
 import { text } from "../paint";
 import { CSS, FS_BODY, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
@@ -42,7 +45,11 @@ export class DailyScene extends SheetScene {
   }
 
   protected build(): number {
-    const { daily, dailyRequest } = this.app;
+    const { daily, dailyRequest, unlock, sheet } = this.app;
+    // buying Full house from here opens the whole record: draw again
+    this.watch(unlock, () => this.scene.restart({ resumed: true, carry: this.carry() }));
+    const full = canUse(unlock.unlocked, "dailyHistory");
+    const recent = full ? undefined : FREE_HISTORY_DAYS;
     const c = this.content;
     const w = this.innerW;
     let y = this.top;
@@ -65,12 +72,12 @@ export class DailyScene extends SheetScene {
         kind: "primary",
         onClick: () => {
           this.close();
-          dailyRequest.set(true);
+          dailyRequest.set({ day: today, practice: false });
         },
       });
       c.add(play);
       target(this, "daily.play", play, { w, h: TAP });
-      y += TAP + 16;
+      y += TAP + 10;
     } else if (!mine.done) {
       c.add(text(this, 0, y, t.inProgress(mine.rounds), { size: FS_EM, color: CSS.bone, wrap: w }));
       y += 30;
@@ -83,8 +90,20 @@ export class DailyScene extends SheetScene {
       y += 32;
     }
 
+    // past days (the archive), and Full house when it is not owned
+    const half = Math.floor((w - 10) / 2);
+    const past = new Button(this, 0, y, full ? w : half, TAP, t.past, { kind: "normal", size: FS_BODY, onClick: () => sheet.set("archive") });
+    c.add(past);
+    target(this, "daily.past", past, { w: full ? w : half, h: TAP });
+    if (!full) {
+      const get = new Button(this, w - half, y, half, TAP, COPY.unlock.title, { kind: "ghost", size: FS_BODY, onClick: () => openUnlock(this.app, "daily") });
+      c.add(get);
+      target(this, "daily.unlock", get, { w: half, h: TAP });
+    }
+    y += TAP + 18;
+
     // the record: five numbers in a row
-    const s = daily.stats;
+    const s = daily.stats(recent);
     const cells: [string, string][] = [
       [t.played, String(s.played)],
       [t.streak, String(s.streak)],
@@ -104,7 +123,7 @@ export class DailyScene extends SheetScene {
     // the board: best days first, today's in amber
     c.add(text(this, 0, y, t.board, { size: FS_BODY, color: CSS.dust, bold: true }));
     y += 26;
-    const best = daily.best(10);
+    const best = daily.best(10, recent);
     if (!best.length) {
       const empty = text(this, 0, y, t.empty, { size: FS_BODY, color: CSS.dust, wrap: w });
       c.add(empty);
@@ -123,6 +142,13 @@ export class DailyScene extends SheetScene {
         y += ROW_H;
       });
       y += 8;
+    }
+
+    // without Full house: only the last week, and an offer of the rest
+    if (!full) {
+      const more = text(this, 0, y, COPY.unlock.dailyMore, { size: FS_BODY, color: CSS.dust, wrap: w });
+      c.add(more);
+      y += Math.round(more.height) - 4 + 10;
     }
 
     y += 8;

@@ -94,6 +94,14 @@ test("NEW_MATCH with a daily day: 3 rounds under the standard rules whatever the
   expect(m.game!.matchRounds).toBe(8);
 });
 
+test("NEW_MATCH practice: a past day from the archive is a daily marked practice; QUIT clears both", () => {
+  const s = appReduce(INITIAL, { type: "NEW_MATCH", seed: 3, rules: DEFAULT_RULES, daily: "2026-11-20", practice: true });
+  expect(s).toMatchObject({ daily: "2026-11-20", practice: true });
+  expect(s.game!.matchRounds).toBe(3);
+  expect(appReduce(s, { type: "QUIT" })).toMatchObject({ daily: null, practice: false });
+  expect(appReduce(INITIAL, { type: "NEW_MATCH", seed: 3, rules: DEFAULT_RULES, daily: "2026-11-29" }).practice).toBe(false);
+});
+
 test("QUIT -> game null, dealId kept", () => {
   const s = newMatch(INITIAL, 7);
   const q = appReduce(s, { type: "QUIT" });

@@ -10,7 +10,8 @@
 // rect (src/phaser/probe.ts) and every visible text's size, all in logical px.
 //
 // The canvas fills the viewport at k = innerHeight / 440; no text under 11 CSS px
-// and no control under 44x44 CSS px on the title, How to play, the daily challenge, Settings, the table and the
+// and no control under 44x44 CSS px on the title, How to play, the daily challenge, past challenges,
+// Full house, Settings, the table and the
 // poster; Settings opened from the title shows Done (not Quit game) and a switch is saved to
 // localStorage; a tap skips the deal; ?seed=3 deals seat 0 the 3♦ leftmost in a 13-card fan of
 // 96x128 cards at whole logical px; a swipe paints a selection and a swipe from a selected card
@@ -125,8 +126,39 @@ async function titleScreens(page, dev, k) {
   await waitTarget(page, "daily.play");
   await sleep(300);
   await checkSizes(page, dev, "daily challenge", k);
+  // past challenges: listed, locked without Full house
+  await tap(page, "daily.past", k);
+  await waitTarget(page, "archive.play");
+  await sleep(300);
+  await checkSizes(page, dev, "past challenges", k);
+  await tap(page, "archive.play", k);
+  note(dev, "a locked past challenge offers Full house instead of dealing", (await until(() => sheet(page), (v) => v === "unlock")) === "unlock");
+  await waitTarget(page, "unlock.buy");
+  await sleep(300);
+  await checkSizes(page, dev, "full house", k);
+  await tap(page, "unlock.later", k);
+  note(dev, "Not now goes back to the sheet Full house was opened from", (await until(() => sheet(page), (v) => v === "archive")) === "archive");
+  await tap(page, "archive.close", k);
+  await until(() => sheet(page), (v) => v === "daily");
   await tap(page, "daily.close", k);
   note(dev, "the daily challenge sheet opens from the title, offers today's, and its ✕ closes it", (await until(() => sheet(page), (v) => v === "none")) === "none");
+
+  // Card sharp is part of Full house: stepping onto it offers the unlock, and the level does not change
+  await tap(page, "title.settings", k);
+  await waitTarget(page, "settings.difficulty");
+  await sleep(300);
+  const level0 = await page.evaluate(() => window.__tally.settings.opts.difficulty);
+  for (let i = 0; i < 3 && (await sheet(page)) === "settings"; i++) {
+    await tap(page, "settings.difficulty", k);
+    await sleep(150);
+  }
+  const level1 = await page.evaluate(() => window.__tally.settings.opts.difficulty);
+  note(dev, `Card sharp without Full house opens the unlock (${level0} -> ${level1}, never hard)`, (await sheet(page)) === "unlock" && level1 !== "hard");
+  await tap(page, "unlock.later", k);
+  await until(() => sheet(page), (v) => v === "settings");
+  await page.evaluate((l) => window.__tally.settings.setOpts({ difficulty: l }), level0);
+  await tap(page, "settings.close", k);
+  await until(() => sheet(page), (v) => v === "none");
 
   await tap(page, "title.settings", k);
   await waitTarget(page, "settings.switch.Straights may wrap");

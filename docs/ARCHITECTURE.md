@@ -55,6 +55,8 @@ The buckets are enforced:
 | `Poster` | The WANTED poster after a round, the FINAL TALLY poster after the eighth. |
 | `Settings`, `HowTo` | Sheets (`scenes/sheet.ts`): a panel over a dim, scrolling with momentum, closed by ✕, a tap on the dim or a pull down. |
 | `Daily` | The daily challenge's sheet: today's status and Play, the player's record and their best days (`game/daily.ts`, `game/dailyStore.ts`). |
+| `Archive` | Past challenges: the last 30 days, each with its real result and latest practice go, and Play (practice). Part of Full house. |
+| `Unlock` | Full house: what it opens, Buy at the store's price, Restore purchases, Not now; closes back to the sheet it was opened over. |
 | `Crash` | An engine throw or a scene error, with the game log to copy and Saddle up. |
 
 `phaser/services.ts` is what the scenes reach: the two stores, the open sheet, the seed, the update and install offers. Scenes never construct them.

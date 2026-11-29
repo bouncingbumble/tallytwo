@@ -63,18 +63,33 @@ test("decode never evaluates a string: an expression is not JSON and is dropped"
   expect((globalThis as { pwned?: boolean }).pwned).toBeUndefined();
 });
 
-test("replyId: a settings reply answers its request; events answer nothing", () => {
+test("decode: a purchase reply needs an id and a boolean owned; price and result are optional and checked", () => {
+  expect(decode({ tally: 1, type: "purchase", payload: { id: 2, owned: false, price: "$1.99" } })).toEqual({ tally: 1, type: "purchase", payload: { id: 2, owned: false, price: "$1.99" } });
+  expect(decode({ tally: 1, type: "purchase", payload: { id: 3, owned: true, result: "purchased" } })).toEqual({ tally: 1, type: "purchase", payload: { id: 3, owned: true, result: "purchased" } });
+  expect(decode({ tally: 1, type: "purchase", payload: { id: 4, owned: false, price: null } })!.payload).toEqual({ id: 4, owned: false, price: null });
+  // junk fields are dropped, a missing owned or id is junk
+  expect(decode({ tally: 1, type: "purchase", payload: { id: 5, owned: false, result: "maybe", price: 2 } })!.payload).toEqual({ id: 5, owned: false });
+  expect(decode({ tally: 1, type: "purchase", payload: { id: 6 } })).toBeNull();
+  expect(decode({ tally: 1, type: "purchase", payload: { owned: true } })).toBeNull();
+});
+
+test("a settings request names its key", () => {
+  expect(envelope("settings:get", { key: "tallytwo.daily" }, 8)).toEqual({ tally: 1, type: "settings:get", payload: { key: "tallytwo.daily" }, id: 8 });
+});
+
+test("replyId: a settings or purchase reply answers its request; events answer nothing", () => {
   expect(replyId(decode({ tally: 1, type: "settings", payload: { id: 9, json: null } })!)).toBe(9);
+  expect(replyId(decode({ tally: 1, type: "purchase", payload: { id: 10, owned: false } })!)).toBe(10);
   expect(replyId(decode({ tally: 1, type: "pause" })!)).toBeNull();
   expect(replyId(decode({ tally: 1, type: "insets", payload: { top: 1, right: 1, bottom: 1, left: 1 } })!)).toBeNull();
 });
 
 test("the type guards know exactly the documented sets", () => {
-  expect(["ready", "score", "matchOver", "haptic", "settings:get", "settings:set"].every(isOutboundType)).toBe(true);
-  expect(["pause", "resume", "settings", "insets"].every(isInboundType)).toBe(true);
+  expect(["ready", "score", "matchOver", "haptic", "settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isOutboundType)).toBe(true);
+  expect(["pause", "resume", "settings", "purchase", "insets"].every(isInboundType)).toBe(true);
   expect(isOutboundType("pause")).toBe(false);
   expect(isInboundType("ready")).toBe(false);
-  expect(isRequestType("settings:get") && isRequestType("settings:set")).toBe(true);
+  expect(["settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isRequestType)).toBe(true);
   expect(isRequestType("ready")).toBe(false);
   expect(isRequestType(undefined)).toBe(false);
 });

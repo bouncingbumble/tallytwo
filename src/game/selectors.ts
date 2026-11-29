@@ -17,7 +17,7 @@ import { TENSION_THRESHOLD, type MusicTrack } from "../audio/sfxTable";
 import { COPY } from "./copy";
 import type { BarkKind } from "./cues";
 
-export type Sheet = "none" | "settings" | "howto" | "daily";
+export type Sheet = "none" | "settings" | "howto" | "daily" | "archive" | "unlock";
 
 export const HUMAN = 0;
 

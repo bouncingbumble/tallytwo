@@ -176,8 +176,8 @@ export class TitleScene extends BaseScene {
     const menu = this.add.container(0, 0);
     const { game, settings, sheet, daily, dailyRequest } = this.app;
 
-    /** Through the doors into a regular match, or into today's daily challenge. */
-    const deal = (isDaily = false) => {
+    /** Through the doors into a regular match, or into a day's challenge (a past one as practice). */
+    const deal = (pick: { day: string; practice: boolean } | null = null) => {
       if (this.#dealing) return; // the doors are already swinging: a double tap deals once
       this.#dealing = true;
       this.#quiet();
@@ -194,10 +194,9 @@ export class TitleScene extends BaseScene {
         ajar.setVisible(false);
         open.setVisible(true);
       });
-      const day = daily.today;
       const go = () =>
-        isDaily
-          ? game.act({ type: "NEW_MATCH", seed: dailySeed(day, 1), rules: settings.rules, daily: day })
+        pick
+          ? game.act({ type: "NEW_MATCH", seed: dailySeed(pick.day, 1), rules: settings.rules, daily: pick.day, practice: pick.practice })
           : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: settings.rules });
       this.after(DOORS_MS, () => this.#throughDoors(doorsX + 93, doorsY + 79, go));
     };
@@ -223,11 +222,12 @@ export class TitleScene extends BaseScene {
     };
     dailyLabel();
     this.watch(daily, dailyLabel);
-    // the daily sheet's Play: through the doors into today's challenge
+    // the daily or archive sheet's Play: through the doors into that day's challenge
     this.watch(dailyRequest, () => {
-      if (!dailyRequest.get()) return;
-      dailyRequest.set(false);
-      deal(true);
+      const pick = dailyRequest.get();
+      if (!pick) return;
+      dailyRequest.set(null);
+      deal(pick);
     });
     menu.setVisible(settings.loaded);
     this.watch(settings, () => menu.setVisible(settings.loaded));

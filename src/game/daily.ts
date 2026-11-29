@@ -60,10 +60,33 @@ export interface DailyResult {
 }
 
 export interface DailyBook {
+  /** The real attempt at each day's challenge, on that day: these make the record and the board. */
   results: Record<string, DailyResult>;
+  /** Past days played later from the archive: the latest go at each, never counted in the record. */
+  practice: Record<string, DailyResult>;
 }
 
-export const EMPTY_BOOK: DailyBook = { results: {} };
+export const EMPTY_BOOK: DailyBook = { results: {}, practice: {} };
+
+/** How many past days the archive offers. */
+export const ARCHIVE_DAYS = 30;
+
+/** The archive's days: the `n` days before `today`, newest first. */
+export function archiveDays(today: string, n = ARCHIVE_DAYS): string[] {
+  const out: string[] = [];
+  let d = today;
+  for (let i = 0; i < n; i++) out.push((d = dayBefore(d)));
+  return out;
+}
+
+/** The book cut to the last `days` days (today included) of real results: the record without Full house. */
+export function recentBook(book: DailyBook, today: string, days: number): DailyBook {
+  let first = today;
+  for (let i = 1; i < days; i++) first = dayBefore(first);
+  const results: Record<string, DailyResult> = {};
+  for (const [d, r] of Object.entries(book.results)) if (d >= first && d <= today) results[d] = r;
+  return { results, practice: book.practice };
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,16 +99,19 @@ export function parseBook(raw: string | null | undefined): DailyBook {
   } catch {
     data = null;
   }
-  const results: Record<string, DailyResult> = {};
-  const src = isObj(data) && isObj(data.results) ? data.results : {};
-  for (const [day, r] of Object.entries(src)) {
-    if (!DAY.test(day) || !isObj(r)) continue;
-    const rounds = typeof r.rounds === "number" && Number.isInteger(r.rounds) ? Math.max(0, Math.min(DAILY_ROUNDS, r.rounds)) : 0;
-    const total = typeof r.total === "number" && Number.isFinite(r.total) ? Math.round(r.total) : 0;
-    const place = typeof r.place === "number" && r.place >= 1 && r.place <= 4 ? Math.round(r.place) : null;
-    results[day] = { day, rounds, total, place, done: r.done === true };
-  }
-  return { results };
+  const read = (src: unknown): Record<string, DailyResult> => {
+    const out: Record<string, DailyResult> = {};
+    for (const [day, r] of Object.entries(isObj(src) ? src : {})) {
+      if (!DAY.test(day) || !isObj(r)) continue;
+      const rounds = typeof r.rounds === "number" && Number.isInteger(r.rounds) ? Math.max(0, Math.min(DAILY_ROUNDS, r.rounds)) : 0;
+      const total = typeof r.total === "number" && Number.isFinite(r.total) ? Math.round(r.total) : 0;
+      const place = typeof r.place === "number" && r.place >= 1 && r.place <= 4 ? Math.round(r.place) : null;
+      out[day] = { day, rounds, total, place, done: r.done === true };
+    }
+    return out;
+  };
+  const root = isObj(data) ? data : {};
+  return { results: read(root.results), practice: read(root.practice) };
 }
 
 export const serializeBook = (b: DailyBook): string => JSON.stringify(b);
@@ -96,17 +122,19 @@ export const placeOf = (totals: readonly number[], seat = 0): number => 1 + tota
 /**
  * The book after the game moved on, for a daily match on `day`: the attempt is written as soon
  * as it is dealt, updated as each round is scored, and finished with the place after the last
- * one. A finished day is never overwritten. The same book back when nothing changed.
+ * one. A finished day is never overwritten. A practice go at a past day (the archive) is kept
+ * apart, latest go only, and never touches the record. The same book back when nothing changed.
  */
-export function recordDaily(book: DailyBook, day: string, g: GameState | null): DailyBook {
+export function recordDaily(book: DailyBook, day: string, g: GameState | null, practice = false): DailyBook {
   if (!g) return book;
-  const old = book.results[day];
-  if (old?.done) return book;
+  const shelf = practice ? book.practice : book.results;
+  const old = shelf[day];
+  if (old?.done && !practice) return book;
   const rounds = g.phase === "scored" ? g.round : g.round - 1;
   const done = g.phase === "scored" && g.round >= DAILY_ROUNDS;
   const next: DailyResult = { day, rounds, total: g.totals[0], place: done ? placeOf(g.totals) : null, done };
   if (old && old.rounds === next.rounds && old.total === next.total && old.done === next.done) return book;
-  return trim({ results: { ...book.results, [day]: next } });
+  return practice ? { ...book, practice: { ...book.practice, [day]: next } } : trim({ ...book, results: { ...book.results, [day]: next } });
 }
 
 /** Keep the most recent KEEP_DAYS days. */
@@ -115,7 +143,7 @@ function trim(b: DailyBook): DailyBook {
   if (days.length <= KEEP_DAYS) return b;
   const results: Record<string, DailyResult> = {};
   for (const d of days.slice(-KEEP_DAYS)) results[d] = b.results[d];
-  return { results };
+  return { ...b, results };
 }
 
 export interface DailyStats {

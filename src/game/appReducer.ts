@@ -19,12 +19,17 @@ export interface AppState {
   dealId: number;
   /** The day of the daily challenge being played ("2026-11-29"), or null for a regular match. */
   daily: string | null;
+  /** A past day played from the archive: recorded apart, never in the daily record. */
+  practice: boolean;
 }
 
-export const INITIAL: AppState = { game: null, dealId: 0, daily: null };
+export const INITIAL: AppState = { game: null, dealId: 0, daily: null, practice: false };
 
-/** NEW_MATCH with `daily` deals that day's challenge: DAILY_ROUNDS rounds under DAILY_RULES, whatever `rules` says. */
-export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
+/**
+ * NEW_MATCH with `daily` deals that day's challenge: DAILY_ROUNDS rounds under DAILY_RULES,
+ * whatever `rules` says; `practice` marks a past day played from the archive.
+ */
+export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string; practice?: boolean } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
 
 const sameRules = (a: RuleConfig, b: RuleConfig): boolean => a.straightWrap === b.straightWrap;
 
@@ -44,10 +49,10 @@ export function appReduce(s: AppState, a: AppAction): AppState {
   switch (a.type) {
     case "NEW_MATCH":
       clearPartitionCache();
-      if (a.daily) return { game: deal(a.seed, DAILY_RULES, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily };
-      return { game: deal(a.seed, a.rules, DEFAULT_SEATS), dealId: s.dealId + 1, daily: null };
+      if (a.daily) return { game: deal(a.seed, DAILY_RULES, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily, practice: !!a.practice };
+      return { game: deal(a.seed, a.rules, DEFAULT_SEATS), dealId: s.dealId + 1, daily: null, practice: false };
     case "QUIT":
-      return { game: null, dealId: s.dealId, daily: null };
+      return { game: null, dealId: s.dealId, daily: null, practice: false };
     case "SET_RULES": {
       // the daily challenge is the same for everyone: its rules never change mid-match
       if (!s.game || s.daily) return s;

@@ -10,6 +10,7 @@ import type { Difficulty } from "../../ai/choose";
 import { serializeLog } from "../../game/appReducer";
 import { COPY } from "../../game/copy";
 import { gameLog } from "../../game/selectors";
+import { allowedDifficulty, canUse } from "../../game/unlock";
 import { COPIED_MS, type GameSpeed } from "../../game/timing";
 import type { MotionPref, Volume } from "../../settings/settings";
 import { text } from "../paint";
@@ -18,6 +19,7 @@ import { CSS, FS_BODY, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
 import { target } from "../probe";
 import { Button, Picker, Slider, Switch } from "../widgets";
 import { SheetScene } from "./sheet";
+import { openUnlock } from "./Unlock";
 
 const t = COPY.settings;
 const DIFFICULTY: readonly { value: Difficulty; label: string }[] = [
@@ -44,7 +46,9 @@ export class SettingsScene extends SheetScene {
   }
 
   protected build(): number {
-    const { settings, game } = this.app;
+    const { settings, game, unlock } = this.app;
+    // a purchase while this is open (or a restore) changes the lock and the row: draw again
+    this.watch(unlock, () => this.scene.restart({ resumed: true, carry: this.carry() }));
     const c = this.content;
     const w = this.innerW;
     let y = this.top;
@@ -98,10 +102,25 @@ export class SettingsScene extends SheetScene {
     const opts = () => settings.opts;
     const setVolume = (patch: Partial<Volume>) => settings.setOpts({ volume: { ...opts().volume, ...patch } });
 
+    // Full house: what it opens, and Unlock (or that it is)
+    const owned = unlock.unlocked;
+    row(COPY.unlock.row, COPY.unlock.rowHint, PICKER_W, (x, ry) => {
+      const b = new Button(this, x, ry, PICKER_W, TAP, owned ? COPY.unlock.rowOwned : COPY.unlock.rowOpen, { kind: owned ? "ghost" : "primary", onClick: () => openUnlock(this.app, "settings") });
+      target(this, "settings.unlock", b, { w: PICKER_W, h: TAP });
+      return b;
+    });
+
     heading(t.tableRules);
     switchRow(t.straightWrap, t.straightWrapHint, () => rules().straightWrap, (v) => settings.setRules({ straightWrap: v }));
     heading(t.tableFeel);
-    row(t.difficulty, undefined, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, DIFFICULTY, opts().difficulty, (v) => settings.setOpts({ difficulty: v })));
+    // Card sharp is part of Full house: shown with a lock, and landing on it offers the unlock
+    const sharp = canUse(owned, "cardSharp");
+    const levels = DIFFICULTY.map((o) => ({ ...o, locked: o.value === "hard" && !sharp }));
+    row(t.difficulty, undefined, PICKER_W, (x, ry) => {
+      const p = new Picker(this, x, ry, PICKER_W, levels, allowedDifficulty(opts().difficulty, owned), (v) => settings.setOpts({ difficulty: v }), () => openUnlock(this.app, "settings"));
+      target(this, "settings.difficulty", p, { w: PICKER_W, h: TAP });
+      return p;
+    });
     row(t.gameSpeed, t.gameSpeedHint, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, GAME_SPEED, opts().gameSpeed, (v) => settings.setOpts({ gameSpeed: v })));
     row(t.motion, t.motionHint, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, MOTION_PICK, opts().motion, (v) => settings.setOpts({ motion: v })));
     switchRow(t.hints, t.hintsHint, () => opts().hints, (v) => settings.setOpts({ hints: v }));

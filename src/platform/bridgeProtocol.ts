@@ -5,8 +5,8 @@
  * can be checked against this file line for line. bridge.ts is the one that touches `window`.
  *
  * Envelope: `{ tally: 1, type, payload, id? }`. Native handlers get it as a JSON string, an
- * iframe parent as a structured object. `id` is set on a request (settings:get, settings:set)
- * and the host echoes it back inside the `settings` reply's payload.
+ * iframe parent as a structured object. `id` is set on a request (settings:*, purchase:*) and
+ * the host echoes it back inside the reply's payload (`settings`, `purchase`).
  */
 
 export const PROTOCOL = 1;
@@ -29,10 +29,31 @@ export interface OutboundPayloads {
   /** The last round has been scored; `winner` is a seat index. */
   matchOver: { winner: number; totals: number[] };
   haptic: { kind: HapticKind };
-  /** Request: the host answers with `settings { id, json }`. */
-  "settings:get": Record<string, never>;
-  /** Request: persist this blob; the host acknowledges with `settings { id, json }`. */
-  "settings:set": { json: string };
+  /** Request: the host answers with `settings { id, json }`. `key` names the blob; absent means the settings. */
+  "settings:get": { key?: string };
+  /** Request: persist this blob under `key` (absent: the settings); the host acknowledges with `settings { id, json }`. */
+  "settings:set": { json: string; key?: string };
+  /** Request: the Full house unlock's localized price; the host answers `purchase { id, owned, price }`. */
+  "purchase:product": { productId: string };
+  /** Request: show the store's purchase sheet; the host answers `purchase { id, owned, result }` when it closes. */
+  "purchase:buy": { productId: string };
+  /** Request: restore purchases; the host answers `purchase { id, owned }`. */
+  "purchase:restore": { productId: string };
+  /** Request, at launch: is the unlock owned (a verified entitlement)? The host answers `purchase { id, owned }`. */
+  "purchase:status": { productId: string };
+}
+
+export type PurchaseResult = "purchased" | "cancelled" | "pending" | "failed";
+
+/** The reply to any purchase:* request. */
+export interface PurchaseReply {
+  id: number;
+  /** Whether the unlock is owned now (a verified entitlement). */
+  owned: boolean;
+  /** purchase:product: the localized price ("$1.99"), or null when the store has no such product. */
+  price?: string | null;
+  /** purchase:buy: how the purchase sheet ended. */
+  result?: PurchaseResult;
 }
 
 /** Host -> app. */
@@ -41,6 +62,8 @@ export interface InboundPayloads {
   resume: Record<string, never>;
   /** The reply to a settings:get / settings:set; `json` null when nothing is stored. */
   settings: { id: number; json: string | null };
+  /** The reply to a purchase:* request. */
+  purchase: PurchaseReply;
   /** Safe-area insets in CSS px, forwarded by a native host (the web view cannot see them). */
   insets: Insets;
 }
@@ -48,7 +71,9 @@ export interface InboundPayloads {
 export type OutboundType = keyof OutboundPayloads;
 export type InboundType = keyof InboundPayloads;
 /** The outbound types that carry an id and expect a reply. */
-export type RequestType = "settings:get" | "settings:set";
+export type RequestType = "settings:get" | "settings:set" | "purchase:product" | "purchase:buy" | "purchase:restore" | "purchase:status";
+/** What each request is answered with. */
+export type ReplyOf<K extends RequestType> = K extends `purchase:${string}` ? InboundPayloads["purchase"] : InboundPayloads["settings"];
 
 export interface Envelope<T extends string, P> {
   tally: typeof PROTOCOL;
@@ -60,9 +85,9 @@ export interface Envelope<T extends string, P> {
 export type OutboundMessage = { [K in OutboundType]: Envelope<K, OutboundPayloads[K]> }[OutboundType];
 export type InboundMessage = { [K in InboundType]: Envelope<K, InboundPayloads[K]> }[InboundType];
 
-const OUTBOUND_TYPES: ReadonlySet<string> = new Set<OutboundType>(["ready", "score", "matchOver", "haptic", "settings:get", "settings:set"]);
-const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "insets"]);
-export const REQUEST_TYPES: ReadonlySet<string> = new Set<RequestType>(["settings:get", "settings:set"]);
+export const REQUEST_TYPES: ReadonlySet<string> = new Set<RequestType>(["settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"]);
+const OUTBOUND_TYPES: ReadonlySet<string> = new Set<string>(["ready", "score", "matchOver", "haptic", ...REQUEST_TYPES]);
+const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "purchase", "insets"]);
 
 export const isOutboundType = (t: unknown): t is OutboundType => typeof t === "string" && OUTBOUND_TYPES.has(t);
 export const isInboundType = (t: unknown): t is InboundType => typeof t === "string" && INBOUND_TYPES.has(t);
@@ -96,6 +121,14 @@ function validatePayload<K extends InboundType>(type: K, payload: unknown, id: u
       if (json === null && p.json !== undefined && p.json !== null) return null; // a non-string json is junk, not "nothing stored"
       return { id: replyId, json } as InboundPayloads[K];
     }
+    case "purchase": {
+      const replyId = isFiniteNumber(p.id) ? p.id : isFiniteNumber(id) ? id : null;
+      if (replyId === null || typeof p.owned !== "boolean") return null;
+      const out: PurchaseReply = { id: replyId, owned: p.owned };
+      if (p.price === null || typeof p.price === "string") out.price = p.price;
+      if (p.result === "purchased" || p.result === "cancelled" || p.result === "pending" || p.result === "failed") out.result = p.result;
+      return out as InboundPayloads[K];
+    }
     case "insets": {
       const { top, right, bottom, left } = p;
       if (!isFiniteNumber(top) || !isFiniteNumber(right) || !isFiniteNumber(bottom) || !isFiniteNumber(left)) return null;
@@ -128,4 +161,4 @@ export function decode(raw: unknown): InboundMessage | null {
 }
 
 /** The request id a reply answers, or null for a plain event. */
-export const replyId = (msg: InboundMessage): number | null => (msg.type === "settings" ? msg.payload.id : null);
+export const replyId = (msg: InboundMessage): number | null => (msg.type === "settings" || msg.type === "purchase" ? msg.payload.id : null);

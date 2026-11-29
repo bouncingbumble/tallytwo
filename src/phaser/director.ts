@@ -45,7 +45,7 @@ export function transition(game: Phaser.Game, from: string, to: string, kind: Tr
 
 /** Bottom to top. */
 const BASE = ["Title", "Table"] as const;
-const OVERLAYS = ["Poster", "Settings", "HowTo", "Daily", "Crash"] as const;
+const OVERLAYS = ["Poster", "Settings", "HowTo", "Daily", "Archive", "Unlock", "Crash"] as const;
 type Key = (typeof BASE)[number] | (typeof OVERLAYS)[number];
 
 export function direct(game: Phaser.Game): void {
@@ -106,12 +106,10 @@ export function direct(game: Phaser.Game): void {
     lastPhase = g?.phase ?? null;
 
     // sheets: settings (title or table), how to play and the daily challenge (title)
-    const sheetScene = { none: null, settings: "Settings", howto: "HowTo", daily: "Daily" } as const;
+    const sheetScene = { none: null, settings: "Settings", howto: "HowTo", daily: "Daily", archive: "Archive", unlock: "Unlock" } as const;
     const want = sheetScene[sheet];
     if (sheet !== lastSheet || (want !== null && !running(want))) {
-      stop("Settings");
-      stop("HowTo");
-      stop("Daily");
+      for (const k of ["Settings", "HowTo", "Daily", "Archive", "Unlock"] as const) stop(k);
       if (want) start(want);
       lastSheet = sheet;
     }

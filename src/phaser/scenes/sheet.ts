@@ -13,6 +13,7 @@
  * the scroll and skips the entrance.
  */
 import Phaser from "phaser";
+import type { Sheet } from "../../game/selectors";
 import { EASE, MOTION, SHEET } from "../../game/timing";
 import { dragTo, settleScroll, shouldDismiss, trackVelocity } from "../../render/sheetDrag";
 import { ms } from "../motion";
@@ -49,6 +50,11 @@ export abstract class SheetScene extends BaseScene {
 
   /** Build the content into `this.content` from y = this.top; return its bottom y. */
   protected abstract build(): number;
+
+  /** Which sheet shows once this one has closed: none, or the one it was opened over. */
+  protected afterClose(): Sheet {
+    return "none";
+  }
 
   /** The panel's width. */
   protected panelWidth(): number {
@@ -111,7 +117,7 @@ export abstract class SheetScene extends BaseScene {
     this.#closing = true;
     this.#settling?.stop();
     const d = ms(MOTION.uiOut);
-    const done = () => this.app.sheet.set("none");
+    const done = () => this.app.sheet.set(this.afterClose());
     if (!d) return done();
     const p = { pull: this.#pull };
     this.tweens.add({ targets: p, pull: this.H - this.panel.y, duration: d, ease: EASE.exit, onUpdate: () => this.#setPull(p.pull), onComplete: done });

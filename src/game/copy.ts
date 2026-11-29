@@ -12,6 +12,52 @@ export const COPY = {
     install: "Play offline · add to Home Screen",
     installIOS: "Tap Share (or ··· › Share), then “Add to Home Screen”",
   },
+  /** The Full house unlock's sheet (phaser/scenes/Unlock.ts) and where it is offered. */
+  unlock: {
+    title: "Full house",
+    lead: "One purchase, everything open, for good.",
+    perks: [
+      "Card sharp opponents: the toughest table in the territory",
+      "Your whole daily challenge history and best days",
+      "Past challenges: play any day you missed",
+    ],
+    buy: (price: string) => `Unlock for ${price}`,
+    loading: "Unlock",
+    buying: "Unlocking…",
+    unavailable: "Available in the iPhone app",
+    restore: "Restore purchases",
+    notNow: "Not now",
+    done: "Done",
+    owned: "Unlocked. Thank you, partner!",
+    messages: {
+      thanks: "Unlocked. Thank you, partner!",
+      restored: "Your purchase is restored.",
+      nothingToRestore: "No purchase found for this Apple ID.",
+      pending: "Waiting for approval. It unlocks as soon as it's approved.",
+      failed: "That didn't go through. Nothing was charged.",
+      unavailable: "Purchases are available in the iPhone app.",
+    },
+    testNote: "Test store: no money changes hands.",
+    testReset: "Lock again (test)",
+    /** The row in Settings. */
+    row: "Full house",
+    rowHint: "Card sharp, full daily history, past challenges",
+    rowOpen: "Unlock",
+    rowOwned: "Unlocked",
+    /** Under the daily record when only the last week shows. */
+    dailyMore: "Showing your last 7 days. Full house shows them all.",
+  },
+  /** Past challenges (phaser/scenes/Archive.ts): the daily archive, part of Full house. */
+  archive: {
+    title: "Past challenges",
+    lead: "The last 30 days' challenges, the same deals as on the day. Playing one is practice: it never changes your record or your streak.",
+    locked: "Part of Full house.",
+    play: "Play",
+    notPlayed: "Not played",
+    unfinished: "Started, not finished",
+    played: (score: string, place: string | null) => `Played: ${score}${place ? ` (${place})` : ""}`,
+    practice: (score: string) => `Practice: ${score}`,
+  },
   /** The daily challenge's sheet (phaser/scenes/Daily.ts) and its place at the table. */
   daily: {
     title: "Daily challenge",
@@ -21,6 +67,7 @@ export const COPY = {
     inProgress: (rounds: number) => `Started: ${rounds} of 3 rounds scored. One try a day.`,
     today: (total: number, place: number | null) => `Today: ${total > 0 ? "+" : ""}${total}${place ? ` · ${["1st", "2nd", "3rd", "4th"][place - 1]} at the table` : ""}`,
     comeBack: "A new challenge at midnight.",
+    past: "Past challenges",
     played: "Played",
     streak: "Streak",
     best: "Best",
@@ -33,6 +80,8 @@ export const COPY = {
     place: "Place",
     /** The table's corner plaque during a daily: "Daily 2/3". */
     plaque: "Daily",
+    /** …and while practising a past day from the archive: "Past 2/3". */
+    plaquePractice: "Past",
     /** Settings, while a daily is being played. */
     fixed: "Today's daily uses the standard rules and Regular opponents.",
   },
@@ -74,6 +123,7 @@ export const COPY = {
     wanted: "WANTED",
     finalTally: "FINAL TALLY",
     dailyTally: "DAILY TALLY",
+    practiceTally: "PRACTICE TALLY",
     reward: (n: number) => `$${n}`,
     rewardLine: "reward for an empty hand",
     overRounds: (n: number, rounds: number) => `$${n} over ${rounds} rounds`,
@@ -85,6 +135,8 @@ export const COPY = {
     newMatch: "New match",
     /** The daily challenge's last poster: to the results. */
     leaderboard: "Leaderboard",
+    /** A practice game's last poster: back to the archive. */
+    pastChallenges: "Past challenges",
     /** Leave the table for the title. */
     quit: "Hit the bar (quit)",
   },

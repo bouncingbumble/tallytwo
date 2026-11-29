@@ -14,6 +14,8 @@ import { Value } from "./game/observable";
 import type { Sheet } from "./game/selectors";
 import { DailyStore } from "./game/dailyStore";
 import { GameStore } from "./game/store";
+import { allowedDifficulty } from "./game/unlock";
+import { UnlockStore } from "./game/unlockStore";
 import { bridge, bridgeShell } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
 import { frameClock } from "./platform/clock";
@@ -22,6 +24,7 @@ import { env, installEnv } from "./platform/env";
 import { installRotateGate } from "./platform/rotateGate";
 import { install, watchInstall } from "./platform/install";
 import { registerOffline, updates } from "./platform/offline";
+import { purchasePortFor } from "./platform/purchase";
 import { webStorage } from "./platform/webStorage";
 import { guardContext } from "./phaser/contextLoss";
 import { direct } from "./phaser/director";
@@ -30,7 +33,9 @@ import { markDirty, renderOnDemand } from "./phaser/onDemand";
 import { installPerf, perfEnabled } from "./phaser/perf";
 import { BootScene } from "./phaser/scenes/Boot";
 import { CrashScene } from "./phaser/scenes/Crash";
+import { ArchiveScene } from "./phaser/scenes/Archive";
 import { DailyScene } from "./phaser/scenes/Daily";
+import { UnlockScene } from "./phaser/scenes/Unlock";
 import { HowToScene } from "./phaser/scenes/HowTo";
 import { PosterScene } from "./phaser/scenes/Poster";
 import { SettingsScene } from "./phaser/scenes/Settings";
@@ -64,7 +69,11 @@ function boot(): void {
   if (session) session.type = "ambient";
   const storage = bridge.host ? bridgeStorage : webStorage; // a shell owns durable storage (docs/SHELL.md)
   const settings = new SettingsStore(storage);
-  const pick = () => ({ gameSpeed: settings.opts.gameSpeed, difficulty: settings.opts.difficulty });
+  // the Full house unlock: the iPhone app's App Store, a test store in development (?purchases=test), or none
+  const unlock = new UnlockStore(storage, purchasePortFor(bridge, import.meta.env.DEV, location.search));
+  void unlock.hydrate();
+  // Card sharp is part of the unlock: a stored "hard" plays as Regular until it is bought
+  const pick = () => ({ gameSpeed: settings.opts.gameSpeed, difficulty: allowedDifficulty(settings.opts.difficulty, unlock.unlocked) });
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
   const game = new GameStore({ audio, clock, shell: bridgeShell, opts: pick(), think: workerThink() });
@@ -73,6 +82,7 @@ function boot(): void {
     game.setRules(settings.rules);
     game.setOpts(pick());
   });
+  unlock.subscribe(() => game.setOpts(pick()));
   void settings.hydrate();
   // the daily challenge's results on this device, recorded as a daily is played
   const daily = new DailyStore(storage);
@@ -81,7 +91,7 @@ function boot(): void {
   bindMotion(() => settings.opts.motion); // Settings › Motion, read live by every tween (phaser/motion.ts)
   const sheet = new Value<Sheet>("none");
   const fault = new Value<Error | null>(null);
-  provide({ game, settings, daily, sheet, dailyRequest: new Value<boolean>(false), seed: readSeed(), fault, update: updates, install });
+  provide({ game, settings, daily, unlock, sheet, dailyRequest: new Value<{ day: string; practice: boolean } | null>(null), seed: readSeed(), fault, update: updates, install });
   registerOffline(bridge.host); // a production build caches itself for offline play (platform/offline.ts)
   watchInstall(bridge.host); // the Title's "add to Home Screen" line
   directAudio(game, settings, sheet);
@@ -118,7 +128,7 @@ function boot(): void {
     input: { activePointers: 2 },
     banner: false,
     disableContextMenu: true,
-    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, DailyScene, CrashScene],
+    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, DailyScene, ArchiveScene, UnlockScene, CrashScene],
   });
   // A throw inside a scene carries no CrashReport: show it on the error sheet instead of a frozen canvas.
   window.addEventListener("error", (e) => fault.set(e.error instanceof Error ? e.error : new Error(String(e.message))));
@@ -144,6 +154,8 @@ function boot(): void {
       },
       store: game,
       settings,
+      unlock,
+      daily,
       sheet,
       phaser,
       probe: () => {

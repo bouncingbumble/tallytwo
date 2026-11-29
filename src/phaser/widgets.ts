@@ -332,8 +332,21 @@ export class Slider extends Phaser.GameObjects.Container {
 }
 
 /** One of a few values: ‹ label › in a dark box; the left third steps back, the rest steps on. */
+/**
+ * A value stepped through with the chevrons. A `locked` option is still shown (with a lock), but
+ * landing on it calls `onLocked` instead of `onChange`: the value does not change.
+ */
 export class Picker<T> extends Phaser.GameObjects.Container {
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, options: readonly { value: T; label: string }[], value: T, onChange: (v: T) => void) {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    w: number,
+    options: readonly { value: T; label: string; locked?: boolean }[],
+    value: T,
+    onChange: (v: T) => void,
+    onLocked?: (v: T) => void,
+  ) {
     super(scene, x, y);
     let i = Math.max(0, options.findIndex((o) => o.value === value));
     const box = painted(scene, "picker", 0, 0, w, TAP, (ctx, bw, bh) => {
@@ -351,8 +364,10 @@ export class Picker<T> extends Phaser.GameObjects.Container {
     chevrons.strokePoints([new Phaser.Math.Vector2(w - 22, TAP / 2 - 7), new Phaser.Math.Vector2(w - 15, TAP / 2), new Phaser.Math.Vector2(w - 22, TAP / 2 + 7)]);
     const step = (d: number) => {
       i = (i + d + options.length) % options.length;
-      label.setText(options[i].label);
-      onChange(options[i].value);
+      const o = options[i];
+      label.setText(o.locked ? `${o.label} 🔒` : o.label);
+      if (o.locked) onLocked?.(o.value);
+      else onChange(o.value);
     };
     const back = tapZone(scene, Math.floor(w / 3), TAP, () => step(-1));
     const fwd = tapZone(scene, w - Math.floor(w / 3), TAP, () => step(1));

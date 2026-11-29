@@ -5,7 +5,7 @@
  * scored (daily.ts recordDaily). The port arrives as a constructor argument. PURE apart from it.
  */
 import type { StoragePort } from "../settings/storage";
-import { DAILY_KEY, type DailyBook, type DailyResult, type DailyStats, EMPTY_BOOK, bestDays, dailyStats, dayOf, parseBook, recordDaily, serializeBook } from "./daily";
+import { DAILY_KEY, type DailyBook, type DailyResult, type DailyStats, EMPTY_BOOK, bestDays, dailyStats, dayOf, parseBook, recentBook, recordDaily, serializeBook } from "./daily";
 import { Observable } from "./observable";
 import type { GameStore } from "./store";
 
@@ -35,11 +35,20 @@ export class DailyStore extends Observable {
   get todays(): DailyResult | null {
     return this.#book.results[this.today] ?? null;
   }
-  get stats(): DailyStats {
-    return dailyStats(this.#book, this.today);
+  /** The record: every day, or (`recentDays`) only the last few, as without Full house. */
+  stats(recentDays?: number): DailyStats {
+    return dailyStats(this.#view(recentDays), this.today);
   }
-  best(n?: number): DailyResult[] {
-    return bestDays(this.#book, n);
+  best(n?: number, recentDays?: number): DailyResult[] {
+    return bestDays(this.#view(recentDays), n);
+  }
+  /** A past day's practice go, if any. */
+  practiced(day: string): DailyResult | null {
+    return this.#book.practice[day] ?? null;
+  }
+
+  #view(recentDays?: number): DailyBook {
+    return recentDays ? recentBook(this.#book, this.today, recentDays) : this.#book;
   }
 
   /** Read the port once; an unreadable store is an empty book. */
@@ -51,7 +60,7 @@ export class DailyStore extends Observable {
       book = EMPTY_BOOK;
     }
     // anything recorded before the read finished (a very fast first deal) is kept on top
-    for (const r of Object.values(this.#book.results)) book = { results: { ...book.results, [r.day]: r } };
+    book = { results: { ...book.results, ...this.#book.results }, practice: { ...book.practice, ...this.#book.practice } };
     this.#book = book;
     this.#loaded = true;
     this.emit();
@@ -60,9 +69,9 @@ export class DailyStore extends Observable {
   /** Follow the game: every change to a daily match is recorded under its day. Returns the unsubscribe. */
   follow(game: GameStore): () => void {
     return game.subscribe(() => {
-      const { daily, game: g } = game.state;
+      const { daily, practice, game: g } = game.state;
       if (!daily) return;
-      const next = recordDaily(this.#book, daily, g);
+      const next = recordDaily(this.#book, daily, g, practice);
       if (next === this.#book) return;
       this.#book = next;
       this.#storage.set(DAILY_KEY, serializeBook(next)).catch(() => {});

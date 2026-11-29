@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { deal } from "../engine/reducer";
 import { DEFAULT_RULES } from "../engine/rules";
 import type { GameState } from "../engine/state";
-import { DAILY_ROUNDS, EMPTY_BOOK, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recordDaily, serializeBook } from "./daily";
+import { DAILY_ROUNDS, EMPTY_BOOK, archiveDays, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recentBook, recordDaily, serializeBook } from "./daily";
 
 test("dayOf / dayBefore: the local calendar day, across month and year ends", () => {
   expect(dayOf(new Date(2026, 10, 29, 23, 59).getTime())).toBe("2026-11-29");
@@ -45,6 +45,7 @@ test("placeOf: one plus the seats strictly ahead (a tie shares the place)", () =
 test("dailyStats / bestDays: streak to today or yesterday, best and average of finished days, the board", () => {
   const r = (day: string, total: number, done = true, place: number | null = done ? 2 : null) => ({ day, rounds: done ? 3 : 1, total, place, done });
   const book = {
+    practice: {},
     results: {
       "2026-11-25": r("2026-11-25", 5),
       "2026-11-27": { ...r("2026-11-27", 30), place: 1 },
@@ -55,7 +56,7 @@ test("dailyStats / bestDays: streak to today or yesterday, best and average of f
   const s = dailyStats(book, "2026-11-29");
   expect(s).toEqual({ played: 4, streak: 3, best: 30, average: 10.3, wins: 1 });
   // today not played yet: the streak still counts up to yesterday
-  expect(dailyStats({ results: { "2026-11-28": book.results["2026-11-28"] } }, "2026-11-29").streak).toBe(1);
+  expect(dailyStats({ results: { "2026-11-28": book.results["2026-11-28"] }, practice: {} }, "2026-11-29").streak).toBe(1);
   expect(dailyStats(EMPTY_BOOK, "2026-11-29")).toEqual({ played: 0, streak: 0, best: null, average: null, wins: 0 });
   expect(bestDays(book).map((d) => d.day)).toEqual(["2026-11-27", "2026-11-25", "2026-11-28"]);
 });
@@ -67,5 +68,30 @@ test("parseBook: round-trips, and drops anything malformed without throwing", ()
   expect(parseBook("{not json")).toEqual(EMPTY_BOOK);
   expect(parseBook(JSON.stringify({ results: { nope: {}, "2026-11-29": { rounds: 9, total: "x", place: 7, done: true } } }))).toEqual({
     results: { "2026-11-29": { day: "2026-11-29", rounds: 3, total: 0, place: null, done: true } },
+    practice: {},
   });
+});
+
+test("practice at a past day is kept apart: latest go only, never in the record or the board", () => {
+  const day = "2026-11-20";
+  let b = recordDaily(EMPTY_BOOK, day, at(3, "scored", [25, 0, -10, -15]), true);
+  expect(b.practice[day]).toEqual({ day, rounds: 3, total: 25, place: 1, done: true });
+  expect(b.results).toEqual({});
+  expect(dailyStats(b, "2026-11-29").played).toBe(0);
+  expect(bestDays(b)).toEqual([]);
+  // another go replaces it
+  b = recordDaily(b, day, at(1, "playing", [0, 0, 0, 0]), true);
+  expect(b.practice[day]).toMatchObject({ rounds: 0, done: false });
+  expect(parseBook(serializeBook(b))).toEqual(b);
+});
+
+test("archiveDays / recentBook: the 30 days before today, and the record cut to the last week", () => {
+  const days = archiveDays("2026-11-29");
+  expect(days.length).toBe(30);
+  expect(days[0]).toBe("2026-11-28");
+  expect(days[29]).toBe("2026-10-30");
+  const r = (day: string, total: number) => ({ day, rounds: 3, total, place: 2, done: true });
+  const book = { results: { "2026-11-01": r("2026-11-01", 40), "2026-11-23": r("2026-11-23", 5), "2026-11-29": r("2026-11-29", 3) }, practice: {} };
+  expect(Object.keys(recentBook(book, "2026-11-29", 7).results)).toEqual(["2026-11-23", "2026-11-29"]);
+  expect(bestDays(recentBook(book, "2026-11-29", 7)).map((d) => d.total)).toEqual([5, 3]);
 });

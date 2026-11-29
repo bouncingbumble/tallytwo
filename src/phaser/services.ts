@@ -6,6 +6,7 @@ import type { Value } from "../game/observable";
 import type { Sheet } from "../game/selectors";
 import type { DailyStore } from "../game/dailyStore";
 import type { GameStore } from "../game/store";
+import type { UnlockStore } from "../game/unlockStore";
 import type { SettingsStore } from "../settings/store";
 
 export interface Services {
@@ -13,9 +14,11 @@ export interface Services {
   settings: SettingsStore;
   /** The daily challenge's results on this device. */
   daily: DailyStore;
+  /** The Full house unlock: what is open, the price, buying and restoring. */
+  unlock: UnlockStore;
   sheet: Value<Sheet>;
-  /** Set by the daily sheet's Play: the title deals today's challenge through its doors and clears it. */
-  dailyRequest: Value<boolean>;
+  /** Set by the daily and archive sheets' Play: the title deals that day through its doors (practice for a past day) and clears it. */
+  dailyRequest: Value<{ day: string; practice: boolean } | null>;
   /** A fixed ?seed= replays the same deal every time; without one, each deal draws a fresh seed. */
   seed: number | undefined;
   /** A render-time error (not an engine throw: those are the store's crash report). */

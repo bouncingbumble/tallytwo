@@ -100,6 +100,8 @@ export interface GameView {
   paused: boolean;
   /** The day of the daily challenge being played, or null for a regular match. */
   daily: string | null;
+  /** That day is a past one, played for practice from the archive. */
+  practice: boolean;
 }
 
 const toError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
@@ -189,6 +191,7 @@ export class GameStore extends Observable {
       crash: this.#crash,
       paused: this.#paused,
       daily: this.#state.daily,
+      practice: this.#state.practice,
     };
     return this.#view;
   }

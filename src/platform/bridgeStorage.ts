@@ -3,8 +3,8 @@
  * write through it (settings:set), falling back to another port — webStorage in the app — when
  * there is no host or the host does not answer in time. Why a native host must own storage:
  * Safari partitions an iframe's localStorage per top-level site and a WKWebView's can be wiped
- * with the app's cache, so only the shell can make settings durable. The app has one key
- * (settings/settings.ts KEY), so the host stores one blob and the key only reaches the fallback.
+ * with the app's cache, so only the shell can make settings durable. Each blob travels with its
+ * key (the settings, the daily challenge's results, the unlock), and the host stores one per key.
  *
  * A host that times out once is treated as silent for the rest of the page's life: every later
  * get/set goes straight to the fallback instead of waiting another 1.5 s per write.
@@ -22,7 +22,7 @@ export function createBridgeStorage(b: Pick<Bridge, "host" | "request">, fallbac
     async get(key) {
       if (silent) return fallback.get(key);
       try {
-        return (await b.request("settings:get", {}, timeoutMs)).json; // the host's answer wins, null included
+        return (await b.request("settings:get", { key }, timeoutMs)).json; // the host's answer wins, null included
       } catch {
         silent = true;
         return fallback.get(key);
@@ -31,7 +31,7 @@ export function createBridgeStorage(b: Pick<Bridge, "host" | "request">, fallbac
     async set(key, value) {
       if (silent) return fallback.set(key, value);
       try {
-        await b.request("settings:set", { json: value }, timeoutMs);
+        await b.request("settings:set", { json: value, key }, timeoutMs);
       } catch {
         silent = true;
         return fallback.set(key, value);
