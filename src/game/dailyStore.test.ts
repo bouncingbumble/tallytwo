@@ -53,7 +53,7 @@ test("a practice game from the archive is kept apart from the record", async () 
   expect(daily.stats().played).toBe(0);
 });
 
-test("the record without Full house covers the last week", async () => {
+test("the record without the full game covers the last week", async () => {
   const noon = new Date(2026, 10, 29, 12).getTime();
   const r = (total: number) => ({ rounds: 3, total, place: 2, done: true });
   const saved = JSON.stringify({ results: { "2026-11-01": r(40), "2026-11-25": r(5) } });

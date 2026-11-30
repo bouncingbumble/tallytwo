@@ -54,11 +54,11 @@ export class ArchiveScene extends SheetScene {
     y += Math.round(lead.height) - 4 + 12;
 
     if (!open) {
-      const note = text(this, 0, y + 6, t.locked, { size: FS_EM, color: CSS.amber, wrap: w - 190 });
+      const note = text(this, 0, y + 6, t.locked, { size: FS_EM, color: CSS.amber, wrap: w - 230 });
       c.add(note);
-      const get = new Button(this, w - 180, y, 180, TAP, COPY.unlock.title, { kind: "primary", size: FS_BODY, onClick: () => openUnlock(this.app, "archive") });
+      const get = new Button(this, w - 220, y, 220, TAP, COPY.unlock.button, { kind: "primary", size: FS_BODY, onClick: () => openUnlock(this.app, "archive") });
       c.add(get);
-      target(this, "archive.unlock", get, { w: 180, h: TAP });
+      target(this, "archive.unlock", get, { w: 220, h: TAP });
       y += Math.max(TAP, Math.round(note.height)) + 12;
     }
 

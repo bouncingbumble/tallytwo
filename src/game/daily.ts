@@ -81,7 +81,7 @@ export function archiveDays(today: string, n = ARCHIVE_DAYS): string[] {
   return out;
 }
 
-/** The book cut to the last `days` days (today included) of real results: the record without Full house. */
+/** The book cut to the last `days` days (today included) of real results: the record without the full game. */
 export function recentBook(book: DailyBook, today: string, days: number): DailyBook {
   let first = today;
   for (let i = 1; i < days; i++) first = dayBefore(first);

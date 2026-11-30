@@ -1,4 +1,4 @@
-/** The Full house unlock: what it gates, how it is remembered, and the store that sells it. */
+/** The full game unlock: what it gates, how it is remembered, and the store that sells it. */
 import { expect, test } from "vitest";
 import { memoryStorage } from "../settings/storage";
 import { LOCKED, type PurchasePort, UNLOCK_KEY, allowedDifficulty, canUse, parseUnlock, reconcile, serializeUnlock } from "./unlock";

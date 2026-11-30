@@ -69,7 +69,7 @@ function boot(): void {
   if (session) session.type = "ambient";
   const storage = bridge.host ? bridgeStorage : webStorage; // a shell owns durable storage (docs/SHELL.md)
   const settings = new SettingsStore(storage);
-  // the Full house unlock: the iPhone app's App Store, a test store in development (?purchases=test), or none
+  // the full game unlock: the iPhone app's App Store, a test store in development (?purchases=test), or none
   const unlock = new UnlockStore(storage, purchasePortFor(bridge, import.meta.env.DEV, location.search));
   void unlock.hydrate();
   // Card sharp is part of the unlock: a stored "hard" plays as Regular until it is bought

@@ -102,7 +102,7 @@ export class SettingsScene extends SheetScene {
     const opts = () => settings.opts;
     const setVolume = (patch: Partial<Volume>) => settings.setOpts({ volume: { ...opts().volume, ...patch } });
 
-    // Full house: what it opens, and Unlock (or that it is)
+    // Full game: what it opens, and Unlock (or that it is)
     const owned = unlock.unlocked;
     row(COPY.unlock.row, COPY.unlock.rowHint, PICKER_W, (x, ry) => {
       const b = new Button(this, x, ry, PICKER_W, TAP, owned ? COPY.unlock.rowOwned : COPY.unlock.rowOpen, { kind: owned ? "ghost" : "primary", onClick: () => openUnlock(this.app, "settings") });
@@ -113,7 +113,7 @@ export class SettingsScene extends SheetScene {
     heading(t.tableRules);
     switchRow(t.straightWrap, t.straightWrapHint, () => rules().straightWrap, (v) => settings.setRules({ straightWrap: v }));
     heading(t.tableFeel);
-    // Card sharp is part of Full house: shown with a lock, and landing on it offers the unlock
+    // Card sharp is part of the full game: shown with a lock, and landing on it offers the unlock
     const sharp = canUse(owned, "cardSharp");
     const levels = DIFFICULTY.map((o) => ({ ...o, locked: o.value === "hard" && !sharp }));
     row(t.difficulty, undefined, PICKER_W, (x, ry) => {

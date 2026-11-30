@@ -26,7 +26,7 @@ test("shellPurchase: each call is a purchase:* request for the product, answered
   expect(await port.restore()).toBe(true);
   expect(await port.owned()).toBe(true);
   expect(host.sent.map((s) => s.type)).toEqual(["purchase:product", "purchase:buy", "purchase:restore", "purchase:status"]);
-  expect(host.sent.every((s) => (s.payload as { productId: string }).productId === "tallytwo.fullhouse")).toBe(true);
+  expect(host.sent.every((s) => (s.payload as { productId: string }).productId === "tallytwo.fullgame")).toBe(true);
 });
 
 test("shellPurchase: a silent host at launch is 'cannot say', not 'not owned'", async () => {

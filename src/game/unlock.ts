@@ -1,5 +1,5 @@
 /**
- * Full house: the one-time unlock (an App Store non-consumable, PRODUCT_ID). What it opens, how
+ * Full game: the one-time unlock (an App Store non-consumable, PRODUCT_ID). What it opens, how
  * it is remembered on the device, and the PurchasePort the store is bought through — the iPhone
  * shell's StoreKit over the bridge, a test store in development, or nothing (platform/purchase.ts).
  * PURE.
@@ -10,7 +10,7 @@
  */
 import type { Difficulty } from "../ai/choose";
 
-export const PRODUCT_ID = "tallytwo.fullhouse";
+export const PRODUCT_ID = "tallytwo.fullgame";
 export const UNLOCK_KEY = "tallytwo.unlock";
 /** The daily record shows this many days (today included) without the unlock. */
 export const FREE_HISTORY_DAYS = 7;

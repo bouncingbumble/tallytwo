@@ -12,9 +12,11 @@ export const COPY = {
     install: "Play offline · add to Home Screen",
     installIOS: "Tap Share (or ··· › Share), then “Add to Home Screen”",
   },
-  /** The Full house unlock's sheet (phaser/scenes/Unlock.ts) and where it is offered. */
+  /** The full game unlock's sheet (phaser/scenes/Unlock.ts) and where it is offered. */
   unlock: {
-    title: "Full house",
+    title: "Full game",
+    /** The buttons that open it from the daily and archive sheets. */
+    button: "Unlock full game",
     lead: "One purchase, everything open, for good.",
     perks: [
       "Card sharp opponents: the toughest table in the territory",
@@ -40,12 +42,12 @@ export const COPY = {
     testNote: "Test store: no money changes hands.",
     testReset: "Lock again (test)",
     /** The row in Settings. */
-    row: "Full house",
+    row: "Full game",
     rowHint: "Card sharp, full daily history, past challenges",
     rowOpen: "Unlock",
     rowOwned: "Unlocked",
     /** Under the daily record when only the last week shows. */
-    dailyMore: "Showing your last 7 days. Full house shows them all.",
+    dailyMore: "Showing your last 7 days. The full game shows them all.",
   },
   /** Sharing a finished daily challenge (phaser/share.ts). */
   share: {
@@ -53,11 +55,11 @@ export const COPY = {
     copied: "Copied!",
     failed: "Couldn't copy",
   },
-  /** Past challenges (phaser/scenes/Archive.ts): the daily archive, part of Full house. */
+  /** Past challenges (phaser/scenes/Archive.ts): the daily archive, part of the full game. */
   archive: {
     title: "Past challenges",
     lead: "The last 30 days' challenges, the same deals as on the day. Playing one is practice: it never changes your record or your streak.",
-    locked: "Part of Full house.",
+    locked: "Part of the full game.",
     play: "Play",
     notPlayed: "Not played",
     unfinished: "Started, not finished",

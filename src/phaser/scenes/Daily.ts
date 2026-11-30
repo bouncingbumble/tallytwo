@@ -47,7 +47,7 @@ export class DailyScene extends SheetScene {
 
   protected build(): number {
     const { daily, dailyRequest, unlock, sheet } = this.app;
-    // buying Full house from here opens the whole record: draw again
+    // buying the full game from here opens the whole record: draw again
     this.watch(unlock, () => this.scene.restart({ resumed: true, carry: this.carry() }));
     const full = canUse(unlock.unlocked, "dailyHistory");
     const recent = full ? undefined : FREE_HISTORY_DAYS;
@@ -95,13 +95,13 @@ export class DailyScene extends SheetScene {
       y += Math.max(TAP, 62) + 10;
     }
 
-    // past days (the archive), and Full house when it is not owned
+    // past days (the archive), and the full game when it is not owned
     const half = Math.floor((w - 10) / 2);
     const past = new Button(this, 0, y, full ? w : half, TAP, t.past, { kind: "normal", size: FS_BODY, onClick: () => sheet.set("archive") });
     c.add(past);
     target(this, "daily.past", past, { w: full ? w : half, h: TAP });
     if (!full) {
-      const get = new Button(this, w - half, y, half, TAP, COPY.unlock.title, { kind: "ghost", size: FS_BODY, onClick: () => openUnlock(this.app, "daily") });
+      const get = new Button(this, w - half, y, half, TAP, COPY.unlock.button, { kind: "ghost", size: FS_BODY, onClick: () => openUnlock(this.app, "daily") });
       c.add(get);
       target(this, "daily.unlock", get, { w: half, h: TAP });
     }
@@ -149,7 +149,7 @@ export class DailyScene extends SheetScene {
       y += 8;
     }
 
-    // without Full house: only the last week, and an offer of the rest
+    // without the full game: only the last week, and an offer of the rest
     if (!full) {
       const more = text(this, 0, y, COPY.unlock.dailyMore, { size: FS_BODY, color: CSS.dust, wrap: w });
       c.add(more);

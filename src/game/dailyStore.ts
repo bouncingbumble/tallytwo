@@ -35,7 +35,7 @@ export class DailyStore extends Observable {
   get todays(): DailyResult | null {
     return this.#book.results[this.today] ?? null;
   }
-  /** The record: every day, or (`recentDays`) only the last few, as without Full house. */
+  /** The record: every day, or (`recentDays`) only the last few, as without the full game. */
   stats(recentDays?: number): DailyStats {
     return dailyStats(this.#view(recentDays), this.today);
   }

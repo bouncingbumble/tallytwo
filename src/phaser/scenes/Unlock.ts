@@ -1,5 +1,5 @@
 /**
- * The Full house sheet: what the unlock opens, Buy at the store's own price, Restore purchases
+ * The full game sheet: what the unlock opens, Buy at the store's own price, Restore purchases
  * (Apple requires it) and Not now. It rebuilds itself whenever the unlock store changes (the price
  * arriving, a purchase in flight, its outcome), and closes back to the sheet it was opened from
  * (openUnlock). In the test store it says so, and can lock again to try the free game.

@@ -1,5 +1,5 @@
 /**
- * The Full house unlock on this device: hydrated from the StoragePort, then checked against the
+ * The full game unlock on this device: hydrated from the StoragePort, then checked against the
  * store at launch (unlock.ts reconcile), bought and restored through the PurchasePort. Scenes read
  * `unlocked`, `price`, `busy` and `message`; nothing else decides what is locked. PURE apart from
  * the two ports.

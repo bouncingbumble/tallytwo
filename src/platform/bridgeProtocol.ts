@@ -33,7 +33,7 @@ export interface OutboundPayloads {
   "settings:get": { key?: string };
   /** Request: persist this blob under `key` (absent: the settings); the host acknowledges with `settings { id, json }`. */
   "settings:set": { json: string; key?: string };
-  /** Request: the Full house unlock's localized price; the host answers `purchase { id, owned, price }`. */
+  /** Request: the full game unlock's localized price; the host answers `purchase { id, owned, price }`. */
   "purchase:product": { productId: string };
   /** Request: show the store's purchase sheet; the host answers `purchase { id, owned, result }` when it closes. */
   "purchase:buy": { productId: string };

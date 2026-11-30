@@ -35,7 +35,7 @@ Every message, both ways, is
 | `haptic` | `{ kind: "slap" \| "win" \| "deal" }` | `slap`: a play landed on the felt (any seat); `win`: that play emptied a hand; `deal`: a deal roll started. Map to `UIImpactFeedbackGenerator` light / `UINotificationFeedbackGenerator` success / a soft tick, or ignore. |
 | `settings:get` | `{ key }` | **request** (carries `id`): the app is hydrating the blob named `key` (`tallytwo.settings`, `tallytwo.daily`, `tallytwo.unlock`; absent means `tallytwo.settings`). Reply with `settings`. |
 | `settings:set` | `{ json, key }` | **request** (carries `id`): persist `json` (an opaque string) under `key` (absent: `tallytwo.settings`), one blob per key. Reply with `settings` to acknowledge. |
-| `purchase:status` | `{ productId }` | **request**, at launch: is the Full house unlock owned? Reply `purchase { id, owned }` from a **verified** entitlement (StoreKit 2 `Transaction.currentEntitlement(for:)`). The app waits 5 s, then keeps what it remembered. |
+| `purchase:status` | `{ productId }` | **request**, at launch: is the full game unlock owned? Reply `purchase { id, owned }` from a **verified** entitlement (StoreKit 2 `Transaction.currentEntitlement(for:)`). The app waits 5 s, then keeps what it remembered. |
 | `purchase:product` | `{ productId }` | **request**: reply `purchase { id, owned, price }` with the product's localized `displayPrice` ("$1.99"), or `price: null` when the store has no such product. |
 | `purchase:buy` | `{ productId }` | **request**: show the purchase sheet; reply `purchase { id, owned, result }` when it closes. `result`: `purchased`, `cancelled`, `pending` (Ask to Buy, SCA) or `failed`. The app waits up to 10 minutes. |
 | `purchase:restore` | `{ productId }` | **request**: `AppStore.sync()`, then reply `purchase { id, owned }`. Apple requires a Restore button; the app's unlock sheet has one. |
@@ -58,13 +58,13 @@ In a host the app's `StoragePort` is `bridgeStorage`: `get` sends `settings:get`
 
 Why: Safari partitions an iframe's localStorage by the top-level site and can clear it under storage pressure, and a WKWebView's website data goes with the app's cache. `UserDefaults` / `SharedPreferences` / the parent page's own storage is the only place the settings survive.
 
-## 5b. Purchases: the Full house unlock
+## 5b. Purchases: the full game unlock
 
-One non-consumable in App Store Connect, product id **`tallytwo.fullhouse`**, $1.99. It opens Card sharp opponents, the daily challenge's full history and its archive of past days (`src/game/unlock.ts`). The shell owns StoreKit; the app only asks (`src/platform/purchase.ts`). At launch the app asks `purchase:status`: `owned: true` unlocks, `owned: false` relocks an unlock that came from the store (a refund, another Apple ID), no answer keeps what the device remembers (`tallytwo.unlock`). Listen to `Transaction.updates` for the app's life and finish every transaction; a purchase approved later (Ask to Buy) is picked up by the next `purchase:status`.
+One non-consumable in App Store Connect, product id **`tallytwo.fullgame`**, $1.99. It opens Card sharp opponents, the daily challenge's full history and its archive of past days (`src/game/unlock.ts`). The shell owns StoreKit; the app only asks (`src/platform/purchase.ts`). At launch the app asks `purchase:status`: `owned: true` unlocks, `owned: false` relocks an unlock that came from the store (a refund, another Apple ID), no answer keeps what the device remembers (`tallytwo.unlock`). Listen to `Transaction.updates` for the app's life and finish every transaction; a purchase approved later (Ask to Buy) is picked up by the next `purchase:status`.
 
 ```swift
 import StoreKit
-let productId = "tallytwo.fullhouse"
+let productId = "tallytwo.fullgame"
 
 func owned() async -> Bool {
   if case .verified(let t) = await Transaction.currentEntitlement(for: productId) { return t.revocationDate == nil }
