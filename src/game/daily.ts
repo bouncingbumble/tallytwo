@@ -57,6 +57,8 @@ export interface DailyResult {
   /** 1-4 among the table at the end; null until the last round is scored. */
   place: number | null;
   done: boolean;
+  /** The player's score in each round scored so far (what the share text draws). */
+  scores: number[];
 }
 
 export interface DailyBook {
@@ -106,7 +108,8 @@ export function parseBook(raw: string | null | undefined): DailyBook {
       const rounds = typeof r.rounds === "number" && Number.isInteger(r.rounds) ? Math.max(0, Math.min(DAILY_ROUNDS, r.rounds)) : 0;
       const total = typeof r.total === "number" && Number.isFinite(r.total) ? Math.round(r.total) : 0;
       const place = typeof r.place === "number" && r.place >= 1 && r.place <= 4 ? Math.round(r.place) : null;
-      out[day] = { day, rounds, total, place, done: r.done === true };
+      const scores = Array.isArray(r.scores) ? r.scores.filter((n): n is number => typeof n === "number" && Number.isFinite(n)).slice(0, DAILY_ROUNDS) : [];
+      out[day] = { day, rounds, total, place, done: r.done === true, scores };
     }
     return out;
   };
@@ -132,7 +135,9 @@ export function recordDaily(book: DailyBook, day: string, g: GameState | null, p
   if (old?.done && !practice) return book;
   const rounds = g.phase === "scored" ? g.round : g.round - 1;
   const done = g.phase === "scored" && g.round >= DAILY_ROUNDS;
-  const next: DailyResult = { day, rounds, total: g.totals[0], place: done ? placeOf(g.totals) : null, done };
+  // each round's score, appended as it is scored (a fresh go starts empty)
+  const scores = rounds === 0 ? [] : old && rounds === old.rounds + 1 ? [...old.scores, g.totals[0] - old.total] : (old?.scores ?? []);
+  const next: DailyResult = { day, rounds, total: g.totals[0], place: done ? placeOf(g.totals) : null, done, scores };
   if (old && old.rounds === next.rounds && old.total === next.total && old.done === next.done) return book;
   return practice ? { ...book, practice: { ...book.practice, [day]: next } } : trim({ ...book, results: { ...book.results, [day]: next } });
 }
@@ -179,4 +184,31 @@ export function bestDays(book: DailyBook, n = 10): DailyResult[] {
     .filter((r) => r.done)
     .sort((a, b) => b.total - a.total || a.day.localeCompare(b.day))
     .slice(0, n);
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MEDALS = ["🥇", "🥈", "🥉", "🌵"];
+const ORDINALS = ["1st", "2nd", "3rd", "4th"];
+/** A bar square is worth this many points (at least one square, at most BAR_MAX). */
+const BAR_STEP = 3;
+const BAR_MAX = 8;
+
+const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
+
+/**
+ * A finished daily as text to paste into a message: the day, the score and the place, one bar a
+ * round (green squares for a round won, red for a round lost, longer for more points), and the
+ * streak. Emoji and plain text only, so it reads the same in any messaging app.
+ */
+export function shareText(r: DailyResult, streak: number): string {
+  const [, m, d] = r.day.split("-").map(Number);
+  const lines = [`🤠 Tally Two Daily · ${MONTHS[m - 1]} ${d}`];
+  const place = r.place ? ` · ${MEDALS[r.place - 1]} ${ORDINALS[r.place - 1]} of 4` : "";
+  lines.push(`💰 ${signedNum(r.total)}${place}`, "");
+  r.scores.forEach((s, i) => {
+    const n = Math.max(1, Math.min(BAR_MAX, Math.ceil(Math.abs(s) / BAR_STEP)));
+    lines.push(`R${i + 1} ${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
+  });
+  if (streak > 1) lines.push("", `🔥 ${streak}-day streak`);
+  return lines.join("\n");
 }

@@ -7,6 +7,7 @@
  */
 import { COPY } from "../../game/copy";
 import { FREE_HISTORY_DAYS, canUse } from "../../game/unlock";
+import { shareToday } from "../share";
 import { openUnlock } from "./Unlock";
 import { signed } from "../table/Seat";
 import { text } from "../paint";
@@ -84,10 +85,14 @@ export class DailyScene extends SheetScene {
       c.add(text(this, 0, y, t.comeBack, { size: FS_BODY, color: CSS.dust }));
       y += 32;
     } else {
-      c.add(text(this, 0, y, t.today(mine.total, mine.place), { size: FS_EM, color: CSS.amber, bold: true, wrap: w }));
-      y += 30;
-      c.add(text(this, 0, y, t.comeBack, { size: FS_BODY, color: CSS.dust }));
-      y += 32;
+      // how it went, and Share score beside it
+      const shareW = 200;
+      c.add(text(this, 0, y + 6, t.today(mine.total, mine.place), { size: FS_EM, color: CSS.amber, bold: true, wrap: w - shareW - 12 }));
+      c.add(text(this, 0, y + 34, t.comeBack, { size: FS_BODY, color: CSS.dust }));
+      const share: Button = new Button(this, w - shareW, y, shareW, TAP, COPY.share.button, { kind: "primary", size: FS_BODY, onClick: () => shareToday(this, share, COPY.share.button) });
+      c.add(share);
+      target(this, "daily.share", share, { w: shareW, h: TAP });
+      y += Math.max(TAP, 62) + 10;
     }
 
     // past days (the archive), and Full house when it is not owned
@@ -152,7 +157,7 @@ export class DailyScene extends SheetScene {
     }
 
     y += 8;
-    const done = new Button(this, 0, y, w, TAP, COPY.settings.done, { kind: mine ? "primary" : "ghost", onClick: () => this.close() });
+    const done = new Button(this, 0, y, w, TAP, COPY.settings.done, { kind: "ghost", onClick: () => this.close() });
     c.add(done);
     target(this, "daily.done", done, { w, h: TAP });
     return y + TAP;

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { deal } from "../engine/reducer";
 import { DEFAULT_RULES } from "../engine/rules";
 import type { GameState } from "../engine/state";
-import { DAILY_ROUNDS, EMPTY_BOOK, archiveDays, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recentBook, recordDaily, serializeBook } from "./daily";
+import { DAILY_ROUNDS, EMPTY_BOOK, archiveDays, shareText, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recentBook, recordDaily, serializeBook } from "./daily";
 
 test("dayOf / dayBefore: the local calendar day, across month and year ends", () => {
   expect(dayOf(new Date(2026, 10, 29, 23, 59).getTime())).toBe("2026-11-29");
@@ -25,12 +25,13 @@ const at = (round: number, phase: GameState["phase"], totals: number[]): GameSta
 test("recordDaily: written when dealt, updated per round, finished with the place, never overwritten", () => {
   const day = "2026-11-29";
   let b = recordDaily(EMPTY_BOOK, day, at(1, "playing", [0, 0, 0, 0]));
-  expect(b.results[day]).toEqual({ day, rounds: 0, total: 0, place: null, done: false });
+  expect(b.results[day]).toEqual({ day, rounds: 0, total: 0, place: null, done: false, scores: [] });
   expect(recordDaily(b, day, at(1, "playing", [0, 0, 0, 0]))).toBe(b); // nothing new: the same book
   b = recordDaily(b, day, at(1, "scored", [7, -3, -2, -2]));
   expect(b.results[day]).toMatchObject({ rounds: 1, total: 7, done: false });
+  b = recordDaily(b, day, at(2, "scored", [3, 20, -10, -13]));
   b = recordDaily(b, day, at(3, "scored", [12, 20, -10, -22]));
-  expect(b.results[day]).toEqual({ day, rounds: 3, total: 12, place: 2, done: true });
+  expect(b.results[day]).toEqual({ day, rounds: 3, total: 12, place: 2, done: true, scores: [7, -4, 9] });
   // a finished day stays as it was
   expect(recordDaily(b, day, at(1, "playing", [0, 0, 0, 0]))).toBe(b);
   expect(recordDaily(b, day, null)).toBe(b);
@@ -43,7 +44,7 @@ test("placeOf: one plus the seats strictly ahead (a tie shares the place)", () =
 });
 
 test("dailyStats / bestDays: streak to today or yesterday, best and average of finished days, the board", () => {
-  const r = (day: string, total: number, done = true, place: number | null = done ? 2 : null) => ({ day, rounds: done ? 3 : 1, total, place, done });
+  const r = (day: string, total: number, done = true, place: number | null = done ? 2 : null) => ({ day, rounds: done ? 3 : 1, total, place, done, scores: [] as number[] });
   const book = {
     practice: {},
     results: {
@@ -67,7 +68,7 @@ test("parseBook: round-trips, and drops anything malformed without throwing", ()
   expect(parseBook(null)).toEqual(EMPTY_BOOK);
   expect(parseBook("{not json")).toEqual(EMPTY_BOOK);
   expect(parseBook(JSON.stringify({ results: { nope: {}, "2026-11-29": { rounds: 9, total: "x", place: 7, done: true } } }))).toEqual({
-    results: { "2026-11-29": { day: "2026-11-29", rounds: 3, total: 0, place: null, done: true } },
+    results: { "2026-11-29": { day: "2026-11-29", rounds: 3, total: 0, place: null, done: true, scores: [] } },
     practice: {},
   });
 });
@@ -75,7 +76,7 @@ test("parseBook: round-trips, and drops anything malformed without throwing", ()
 test("practice at a past day is kept apart: latest go only, never in the record or the board", () => {
   const day = "2026-11-20";
   let b = recordDaily(EMPTY_BOOK, day, at(3, "scored", [25, 0, -10, -15]), true);
-  expect(b.practice[day]).toEqual({ day, rounds: 3, total: 25, place: 1, done: true });
+  expect(b.practice[day]).toMatchObject({ day, rounds: 3, total: 25, place: 1, done: true });
   expect(b.results).toEqual({});
   expect(dailyStats(b, "2026-11-29").played).toBe(0);
   expect(bestDays(b)).toEqual([]);
@@ -90,8 +91,18 @@ test("archiveDays / recentBook: the 30 days before today, and the record cut to 
   expect(days.length).toBe(30);
   expect(days[0]).toBe("2026-11-28");
   expect(days[29]).toBe("2026-10-30");
-  const r = (day: string, total: number) => ({ day, rounds: 3, total, place: 2, done: true });
+  const r = (day: string, total: number) => ({ day, rounds: 3, total, place: 2, done: true, scores: [] as number[] });
   const book = { results: { "2026-11-01": r("2026-11-01", 40), "2026-11-23": r("2026-11-23", 5), "2026-11-29": r("2026-11-29", 3) }, practice: {} };
   expect(Object.keys(recentBook(book, "2026-11-29", 7).results)).toEqual(["2026-11-23", "2026-11-29"]);
   expect(bestDays(recentBook(book, "2026-11-29", 7)).map((d) => d.total)).toEqual([5, 3]);
+});
+
+test("shareText: the day, score and place, a bar a round, and the streak, as plain emoji text", () => {
+  const r = { day: "2026-11-30", rounds: 3, total: 28, place: 1, done: true, scores: [12, -2, 18] };
+  expect(shareText(r, 4)).toBe(["🤠 Tally Two Daily · Nov 30", "💰 +28 · 🥇 1st of 4", "", "R1 🟩🟩🟩🟩 +12", "R2 🟥 −2", "R3 🟩🟩🟩🟩🟩🟩 +18", "", "🔥 4-day streak"].join("\n"));
+  // a losing day: a long red bar, capped; no streak line for a first day
+  const bad = shareText({ ...r, total: -40, place: 4, scores: [-39, 0, -1] }, 1);
+  expect(bad).toContain("🌵 4th of 4");
+  expect(bad).toContain("R1 🟥🟥🟥🟥🟥🟥🟥🟥 −39");
+  expect(bad).not.toContain("streak");
 });

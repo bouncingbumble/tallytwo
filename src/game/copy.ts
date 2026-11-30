@@ -47,6 +47,12 @@ export const COPY = {
     /** Under the daily record when only the last week shows. */
     dailyMore: "Showing your last 7 days. Full house shows them all.",
   },
+  /** Sharing a finished daily challenge (phaser/share.ts). */
+  share: {
+    button: "Share score",
+    copied: "Copied!",
+    failed: "Couldn't copy",
+  },
   /** Past challenges (phaser/scenes/Archive.ts): the daily archive, part of Full house. */
   archive: {
     title: "Past challenges",

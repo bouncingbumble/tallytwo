@@ -21,7 +21,7 @@ test("a daily match is recorded under its day as soon as it is dealt, and saved;
 
   game.act({ type: "QUIT" });
   game.act({ type: "NEW_MATCH", seed: dailySeed("2026-11-29", 1), rules: DEFAULT_RULES, daily: "2026-11-29" });
-  expect(daily.todays).toEqual({ day: "2026-11-29", rounds: 0, total: 0, place: null, done: false });
+  expect(daily.todays).toEqual({ day: "2026-11-29", rounds: 0, total: 0, place: null, done: false, scores: [] });
   expect(parseBook(storage.data.get(DAILY_KEY)).results["2026-11-29"]).toBeDefined();
   expect(daily.stats().played).toBe(1);
   expect(daily.stats().streak).toBe(1);
@@ -33,7 +33,7 @@ test("hydrate reads what was saved, and survives an unreadable store", async () 
   const d = new DailyStore(memoryStorage({ [DAILY_KEY]: saved }), () => noon);
   await d.hydrate();
   expect(d.loaded).toBe(true);
-  expect(d.best()).toEqual([{ day: "2026-11-28", rounds: 3, total: 14, place: 1, done: true }]);
+  expect(d.best()).toEqual([{ day: "2026-11-28", rounds: 3, total: 14, place: 1, done: true, scores: [] }]);
   expect(d.stats().streak).toBe(1);
   const broken = new DailyStore({ get: () => Promise.reject(new Error("no")), set: () => Promise.resolve() }, () => noon);
   await broken.hydrate();

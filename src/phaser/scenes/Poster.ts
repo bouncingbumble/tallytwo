@@ -18,6 +18,7 @@
 import type Phaser from "phaser";
 import { COPY } from "../../game/copy";
 import { seedFor } from "../../game/daily";
+import { shareToday } from "../share";
 import { newSeed } from "../../game/seeds";
 import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows } from "../../game/selectors";
 import { EASE, MOTION, POSTER } from "../../game/timing";
@@ -25,7 +26,7 @@ import { art } from "../art";
 import { pop } from "../fx";
 import { ms } from "../motion";
 import { painted, roundRect, text } from "../paint";
-import { C, CSS, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
+import { C, CSS, FS_BODY, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
 import { target } from "../probe";
 import { Button, blocker, cover } from "../widgets";
 import { signed } from "../table/Seat";
@@ -171,17 +172,31 @@ export class PosterScene extends BaseScene {
       game.act({ type: "QUIT" });
       sheet.set(practice ? "archive" : "daily");
     };
-    const primary =
-      final && daily
-        ? new Button(this, 0, by, bw, TAP, practice ? COPY.poster.pastChallenges : COPY.poster.leaderboard, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
-        : final
-          ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
-          : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: seedFor(daily, g.round + 1) })), onDisabledTap: skip });
-    const quit = new Button(this, bw + 8, by, inner - bw - 8, TAP, COPY.poster.quit, { kind: "ghostDark", onClick: go(() => game.act({ type: "QUIT" })), onDisabledTap: skip });
-    this.#buttons = [primary, quit];
-    layer.add([primary, quit]);
-    target(this, "poster.next", primary, { w: bw, h: TAP }, () => primary.enabled);
-    target(this, "poster.quit", quit, { w: inner - bw - 8, h: TAP }, () => quit.enabled);
+    if (final && daily && !practice) {
+      // today's daily, finished: Leaderboard, Share score (it stays on the poster) and Hit the bar
+      const w3 = Math.floor((inner - 16) / 3);
+      const lw = inner - 2 * (w3 + 8);
+      const board = new Button(this, 0, by, w3, TAP, COPY.poster.leaderboard, { kind: "primary", size: FS_BODY, onClick: go(toBoard), onDisabledTap: skip });
+      const share: Button = new Button(this, w3 + 8, by, w3, TAP, COPY.share.button, { kind: "normal", size: FS_BODY, onClick: () => shareToday(this, share, COPY.share.button), onDisabledTap: skip });
+      const leave = new Button(this, 2 * (w3 + 8), by, lw, TAP, COPY.poster.quit, { kind: "ghostDark", size: FS_BODY, onClick: go(() => game.act({ type: "QUIT" })), onDisabledTap: skip });
+      this.#buttons = [board, share, leave];
+      layer.add([board, share, leave]);
+      target(this, "poster.next", board, { w: w3, h: TAP }, () => board.enabled);
+      target(this, "poster.share", share, { w: w3, h: TAP }, () => share.enabled);
+      target(this, "poster.quit", leave, { w: lw, h: TAP }, () => leave.enabled);
+    } else {
+      const primary =
+        final && daily
+          ? new Button(this, 0, by, bw, TAP, COPY.poster.pastChallenges, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
+          : final
+            ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
+            : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: seedFor(daily, g.round + 1) })), onDisabledTap: skip });
+      const quit = new Button(this, bw + 8, by, inner - bw - 8, TAP, COPY.poster.quit, { kind: "ghostDark", onClick: go(() => game.act({ type: "QUIT" })), onDisabledTap: skip });
+      this.#buttons = [primary, quit];
+      layer.add([primary, quit]);
+      target(this, "poster.next", primary, { w: bw, h: TAP }, () => primary.enabled);
+      target(this, "poster.quit", quit, { w: inner - bw - 8, h: TAP }, () => quit.enabled);
+    }
     const ph = by + TAP + 14 + PAD;
 
     // the paper: a colour under a dot grid and a gradient, two pins; centred, so it turns about its middle
