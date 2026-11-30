@@ -17,7 +17,7 @@ export const COPY = {
     title: "Full game",
     /** The buttons that open it from the daily and archive sheets. */
     button: "Unlock full game",
-    lead: "One purchase, everything open, for good.",
+    lead: "A one-time charge for the full game and any future updates.",
     perks: [
       "Card sharp opponents: the toughest table in the territory",
       "Your whole daily challenge history and best days",

@@ -49,8 +49,9 @@ export class UnlockScene extends SheetScene {
 
     c.add(text(this, 0, y, t.title, { size: 28, font: WESTERN, color: CSS.amber }));
     y += 44;
-    c.add(text(this, 0, y, t.lead, { size: FS_EM, color: CSS.bone, wrap: w - 48 }));
-    y += 34;
+    const lead = text(this, 0, y, t.lead, { size: FS_EM, color: CSS.bone, wrap: w - 48, lineHeight: 1.3 });
+    c.add(lead);
+    y += Math.round(lead.height) - 4 + 12;
     for (const perk of t.perks) {
       c.add(text(this, 4, y, "✦", { size: FS_BODY, color: CSS.amber }));
       const p = text(this, 28, y, perk, { size: FS_BODY, color: CSS.bone, wrap: w - 28, lineHeight: 1.3 });
