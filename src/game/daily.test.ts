@@ -97,12 +97,11 @@ test("archiveDays / recentBook: the 30 days before today, and the record cut to 
   expect(bestDays(recentBook(book, "2026-11-29", 7)).map((d) => d.total)).toEqual([5, 3]);
 });
 
-test("shareText: the day, score and place, a bar a round, and the streak, as plain emoji text", () => {
+test("shareText: a bar a round, then the place and the score, as plain emoji text", () => {
   const r = { day: "2026-11-30", rounds: 3, total: 28, place: 1, done: true, scores: [12, -2, 18] };
-  expect(shareText(r, 4)).toBe(["🤠 Tally Two Daily · Nov 30", "💰 +28 · 🥇 1st of 4", "", "R1 🟩🟩🟩🟩 +12", "R2 🟥 −2", "R3 🟩🟩🟩🟩🟩🟩 +18", "", "🔥 4-day streak"].join("\n"));
-  // a losing day: a long red bar, capped; no streak line for a first day
-  const bad = shareText({ ...r, total: -40, place: 4, scores: [-39, 0, -1] }, 1);
-  expect(bad).toContain("🌵 4th of 4");
-  expect(bad).toContain("R1 🟥🟥🟥🟥🟥🟥🟥🟥 −39");
-  expect(bad).not.toContain("streak");
+  expect(shareText(r)).toBe(["🤠 Tally Two Daily", "", "🟩🟩🟩🟩 +12", "🟥 −2", "🟩🟩🟩🟩🟩🟩 +18", "", "🥇 1st  💰 +28"].join("\n"));
+  // a losing day: a long red bar, capped at eight squares, and the cactus for last
+  const bad = shareText({ ...r, total: -40, place: 4, scores: [-39, 0, -1] });
+  expect(bad).toContain("🟥🟥🟥🟥🟥🟥🟥🟥 −39");
+  expect(bad.endsWith("🌵 4th  💰 −40")).toBe(true);
 });

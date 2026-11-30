@@ -186,7 +186,6 @@ export function bestDays(book: DailyBook, n = 10): DailyResult[] {
     .slice(0, n);
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MEDALS = ["🥇", "🥈", "🥉", "🌵"];
 const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 /** A bar square is worth this many points (at least one square, at most BAR_MAX). */
@@ -196,19 +195,25 @@ const BAR_MAX = 8;
 const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 /**
- * A finished daily as text to paste into a message: the day, the score and the place, one bar a
- * round (green squares for a round won, red for a round lost, longer for more points), and the
- * streak. Emoji and plain text only, so it reads the same in any messaging app.
+ * A finished daily as text to paste into a message: one bar a round (green squares for a round
+ * won, red for a round lost, longer for more points), then the place and the score. Emoji and
+ * plain text only, so it reads the same in any messaging app:
+ *
+ *     🤠 Tally Two Daily
+ *
+ *     🟩🟩🟩🟩 +12
+ *     🟥 −2
+ *     🟩🟩🟩🟩🟩🟩 +18
+ *
+ *     🥇 1st  💰 +46
  */
-export function shareText(r: DailyResult, streak: number): string {
-  const [, m, d] = r.day.split("-").map(Number);
-  const lines = [`🤠 Tally Two Daily · ${MONTHS[m - 1]} ${d}`];
-  const place = r.place ? ` · ${MEDALS[r.place - 1]} ${ORDINALS[r.place - 1]} of 4` : "";
-  lines.push(`💰 ${signedNum(r.total)}${place}`, "");
-  r.scores.forEach((s, i) => {
+export function shareText(r: DailyResult): string {
+  const lines = ["🤠 Tally Two Daily", ""];
+  for (const s of r.scores) {
     const n = Math.max(1, Math.min(BAR_MAX, Math.ceil(Math.abs(s) / BAR_STEP)));
-    lines.push(`R${i + 1} ${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
-  });
-  if (streak > 1) lines.push("", `🔥 ${streak}-day streak`);
+    lines.push(`${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
+  }
+  const place = r.place ? `${MEDALS[r.place - 1]} ${ORDINALS[r.place - 1]}  ` : "";
+  lines.push("", `${place}💰 ${signedNum(r.total)}`);
   return lines.join("\n");
 }

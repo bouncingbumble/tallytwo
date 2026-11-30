@@ -14,7 +14,7 @@ export function shareToday(scene: Phaser.Scene, button: Button, label: string): 
   const { daily } = services();
   const mine = daily.todays;
   if (!mine?.done) return;
-  void copyText(shareText(mine, daily.stats().streak)).then((ok) => {
+  void copyText(shareText(mine)).then((ok) => {
     if (!button.active) return;
     button.setLabel(ok ? COPY.share.copied : COPY.share.failed);
     scene.time.delayedCall(COPIED_MS, () => {
