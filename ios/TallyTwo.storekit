@@ -1,0 +1,29 @@
+{
+  "identifier" : "6C1E0F2A-7B4D-4E8A-9C3B-2F5D8A1E4B70",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6739000001",
+      "localizations" : [
+        {
+          "description" : "Card sharp opponents and the full daily challenge history.",
+          "displayName" : "Full game",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "tallytwo.fullgame",
+      "referenceName" : "Full game",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6739000000",
+    "_developerTeamID" : "QMHX3M656D",
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 4, "minor" : 0 }
+}

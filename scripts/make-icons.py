@@ -1,12 +1,15 @@
 """
-The app icons, public/icons/icon-512.png and icon-192.png, composed from the art: the wood tile
+The app icons, public/icons/icon-512.png and icon-192.png, and the iOS App Store icon
+ios/TallyTwo/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png (opaque, as Apple requires), composed from the art: the wood tile
 repeated (darkened a little), Dusty Vane's framed portrait (p_outlaw) centred at 4x art pixels
 with a soft shadow and a 2-px #120A04 outline round the frame. Needs Pillow.
 
     python3 scripts/make-icons.py .
 """
 import sys
-from PIL import Image, ImageFilter, ImageEnhance
+
+from PIL import Image, ImageEnhance, ImageFilter
+
 root = sys.argv[1]
 N = Image.NEAREST
 wood = Image.open(f'{root}/src/assets/sprites/wood.png').convert('RGBA')
@@ -45,3 +48,4 @@ def compose(size, wood_scale, face_scale):
 compose(512, 2, 4).save(f'{root}/public/icons/icon-512.png', optimize=True)
 # 192: the portrait at 1.5x is not whole, so 192 is the 512 sampled down with a box filter
 compose(512, 2, 4).resize((192, 192), Image.BOX).save(f'{root}/public/icons/icon-192.png', optimize=True)
+compose(1024, 4, 8).save(f'{root}/ios/TallyTwo/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png', optimize=True)

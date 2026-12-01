@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --host --port 5180 --strictPort",
     "build": "tsc -b && vite build",
+    "build:ios": "BASE_PATH=/ npm run build",
     "preview": "vite preview --host --port 4180",
     "lint": "oxlint",
     "test": "vitest run",

@@ -28,7 +28,7 @@ Minimum iOS: **17** (`navigator.audioSession`, StoreKit 2, `isInspectable`).
 
 ## Phase 3 — The bridge (SHELL.md §3–5)
 
-14. `send()` into `window.tallyReceive`. Prefer `callAsyncJavaScript(_:arguments:in:in:)` with the JSON string as an argument over hand-escaping an `evaluateJavaScript` string.
+14. `send()` into `window.tallyReceive` with `evaluateJavaScript`, quoting the JSON string by JSON-encoding it again rather than hand-escaping. Not `callAsyncJavaScript`: built with Xcode 27 its Swift overlay links `libswiftWebKit.dylib`, which iOS 17 and 18 lack, so the app dies at launch.
 15. `ready` → send `insets`, plus `pause` if the app is not active.
 16. `viewSafeAreaInsetsDidChange` and rotation → resend `insets` (notch, Dynamic Island).
 17. Scene resign active / become active → `pause` / `resume`.
