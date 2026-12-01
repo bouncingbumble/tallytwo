@@ -146,7 +146,7 @@ export const COPY = {
     /** A practice game's last poster: back to the archive. */
     pastChallenges: "Past challenges",
     /** Leave the table for the title. */
-    quit: "Hit the bar (quit)",
+    quit: "Back to the saddle (quit game)",
   },
   settings: {
     title: "Settings",

@@ -101,7 +101,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
     case "purchase:buy":
       Task {
         let result = await Store.buy()
-        send("purchase", ["id": id, "owned": await Store.owned(), "result": result])
+        // a verified purchase is owned now; the entitlement list can lag a moment behind it
+        let owned = result == "purchased" ? true : await Store.owned()
+        send("purchase", ["id": id, "owned": owned, "result": result])
       }
     case "purchase:restore":
       Task {

@@ -13,6 +13,7 @@ import { WebAudio } from "./audio/WebAudio";
 import { Value } from "./game/observable";
 import type { Sheet } from "./game/selectors";
 import { DailyStore } from "./game/dailyStore";
+import { keepMatch } from "./game/matchSave";
 import { GameStore } from "./game/store";
 import { allowedDifficulty } from "./game/unlock";
 import { UnlockStore } from "./game/unlockStore";
@@ -88,6 +89,8 @@ function boot(): void {
   const daily = new DailyStore(storage);
   daily.follow(game);
   void daily.hydrate();
+  // a match closed mid-game comes back at the next launch (game/matchSave.ts)
+  void keepMatch(game, storage);
   bindMotion(() => settings.opts.motion); // Settings › Motion, read live by every tween (phaser/motion.ts)
   const sheet = new Value<Sheet>("none");
   const fault = new Value<Error | null>(null);

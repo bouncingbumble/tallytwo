@@ -173,7 +173,7 @@ export class PosterScene extends BaseScene {
       sheet.set(practice ? "archive" : "daily");
     };
     if (final && daily && !practice) {
-      // today's daily, finished: Leaderboard, Share score (it stays on the poster) and Hit the bar
+      // today's daily, finished: Leaderboard, Share score (it stays on the poster) and Back to the saddle
       const w3 = Math.floor((inner - 16) / 3);
       const lw = inner - 2 * (w3 + 8);
       const board = new Button(this, 0, by, w3, TAP, COPY.poster.leaderboard, { kind: "primary", size: FS_BODY, onClick: go(toBoard), onDisabledTap: skip });

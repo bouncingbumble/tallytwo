@@ -27,6 +27,7 @@ import type { AudioPort } from "../audio/port";
 import { SEATED, SEAT_PAN } from "../audio/sfxTable";
 import { type AppAction, type AppState, type CrashReport, INITIAL, tryReduce } from "./appReducer";
 import type { ClockPort } from "./clock";
+import type { SavedMatch } from "./matchSave";
 import { cueFor } from "./cues";
 import { DAILY_DIFFICULTY } from "./daily";
 import { Observable } from "./observable";
@@ -161,6 +162,19 @@ export class GameStore extends Observable {
 
   get state(): AppState {
     return this.#state;
+  }
+
+  /** The AI's random stream right now, saved with the match (matchSave.ts). */
+  get aiRngState(): number {
+    return this.#aiRngState;
+  }
+
+  /** Put a saved match back, only onto an empty table: a match started meanwhile wins. */
+  restore(saved: SavedMatch): void {
+    if (this.#state.game || !saved.state.game) return;
+    this.#state = { ...saved.state, dealId: this.#state.dealId + 1 };
+    this.#aiRngState = saved.aiRngState;
+    this.#changed();
   }
 
   get game(): GameState | null {
