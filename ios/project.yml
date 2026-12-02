@@ -7,9 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   TallyTwo:
     type: application
@@ -23,6 +22,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bouncingbumble.tallytwo
+        # iPhone only; on the target, or XcodeGen's iPhone + iPad wins
+        TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: QMHX3M656D
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
