@@ -287,7 +287,7 @@ const ZH_HANT: Copy = {
   places: ZH_PLACES,
   barks: {
     marshal: { play: ["穩住。", "這手夠了。", "小心點。"], pass: ["我等等。", "不值得。"], win: ["正義得伸。"] },
-    outlaw: { play: ["吃我一招。", "太慢了。", "讓開！"], pass: ["嘧。", "算了。"], win: ["早說了吧。"] },
+    outlaw: { play: ["吃我一招。", "太慢了。", "讓開！"], pass: ["哼。", "算了。"], win: ["早說了吧。"] },
     gambler: { play: ["手氣不錯。", "看看再說。", "要不要認輸？"], pass: ["嗯……", "這輪我不跟。"], win: ["莊家總是贏。"] },
   },
   unlock: {
@@ -295,7 +295,7 @@ const ZH_HANT: Copy = {
     button: "解鎖完整版",
     lead: "一次付費，即享完整版及日後所有更新。",
     perks: ["老千級對手：全鎮最難纏的牌桌", "房規：炸彈、贏家先出、賽局長度等", "完整的每日挑戰紀錄與最佳戰績", "往日挑戰：補玩錯過的任何一天"],
-    buy: (price) => `${price} 解鎖`,
+    buy: (price) => `以 ${price} 解鎖`,
     loading: "解鎖",
     buying: "解鎖中…",
     unavailable: "請在 iPhone App 中購買",
@@ -423,7 +423,7 @@ const ZH_HANT: Copy = {
     winnerLeadsHint: "上一局的贏家先出下一局，出什麼都行",
     strictPass: "一過到底",
     strictPassHint: "選擇過牌後，要等桌面清空才能再出牌",
-    deucesDouble: "老二加倍",
+    deucesDouble: "2 加倍",
     deucesDoubleHint: "輸家手上每剩一張 2，賠分就加倍",
     rounds: "賽局長度",
     roundsLabel: (n) => `${n} 局`,
@@ -512,7 +512,7 @@ const ZH_HANS: Copy = {
   places: ZH_PLACES,
   barks: {
     marshal: { play: ["稳住。", "这手够了。", "小心点。"], pass: ["我等等。", "不值得。"], win: ["正义得伸。"] },
-    outlaw: { play: ["吃我一招。", "太慢了。", "让开！"], pass: ["嘧。", "算了。"], win: ["早说了吧。"] },
+    outlaw: { play: ["吃我一招。", "太慢了。", "让开！"], pass: ["哼。", "算了。"], win: ["早说了吧。"] },
     gambler: { play: ["手气不错。", "看看再说。", "要不要认输？"], pass: ["嗯……", "这轮我不跟。"], win: ["庄家总是赢。"] },
   },
   unlock: {
@@ -520,7 +520,7 @@ const ZH_HANS: Copy = {
     button: "解锁完整版",
     lead: "一次付费，即可获得完整版及日后所有更新。",
     perks: ["老千级对手：全镇最难缠的牌桌", "房规：炸弹、赢家先出、对局长度等", "完整的每日挑战记录与最佳战绩", "往日挑战：补玩错过的任何一天"],
-    buy: (price) => `${price} 解锁`,
+    buy: (price) => `以 ${price} 解锁`,
     loading: "解锁",
     buying: "解锁中…",
     unavailable: "请在 iPhone App 中购买",
