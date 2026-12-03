@@ -5,8 +5,8 @@
 import { type Card, type Rng, rank } from "../engine/cards";
 import type { Combo } from "../engine/combos";
 import { type Action, DEFAULT_SEATS, deal, reduce } from "../engine/reducer";
-import type { RuleConfig } from "../engine/rules";
-import { roundScore } from "../engine/scoring";
+import { DEFAULT_RULES, type RuleConfig } from "../engine/rules";
+import { handsScore } from "../engine/scoring";
 import { type GameState, MATCH_ROUNDS, type PlayRecord, type Player, needThreeD, publicView } from "../engine/state";
 import { type Difficulty, chooseMove } from "../ai/choose";
 import { getPersonality } from "../ai/getPersonality";
@@ -65,7 +65,10 @@ export function primaryAction(exact: Combo | null, canPassNow: boolean, legal: r
 }
 
 /** What the empty felt says. */
-export const emptyFeltText = (g: GameState): string => (g.history.length ? COPY.felt.clearLeads(g.players[g.leader].name) : COPY.felt.cardsDown);
+/** A seat's name as shown: the human's is the language's "You". */
+export const seatName = (p: Player): string => (p.kind === "human" ? COPY.topbar.you : p.name);
+
+export const emptyFeltText = (g: GameState): string => (g.history.length ? COPY.felt.clearLeads(seatName(g.players[g.leader])) : COPY.felt.cardsDown);
 
 /** A fresh deal's order: low to high (3 up to 2), cards of a rank by suit (♦ ♣ ♥ ♠) — value order. */
 export function sortHand(hand: readonly Card[]): Card[] {
@@ -169,7 +172,13 @@ function turnBegan(prev: GameState, next: GameState): number | null {
 }
 
 /** This round's deltas, available from roundover on (the poster's "Round" column). */
-export const roundDeltas = (g: GameState | null): number[] | null => (g && g.phase !== "playing" ? roundScore(g.players.map((p) => p.hand.length)) : null);
+export const roundDeltas = (g: GameState | null): number[] | null => (g && g.phase !== "playing" ? scoreOf(g) : null);
+
+const scoreOf = (g: GameState): number[] =>
+  handsScore(
+    g.players.map((p) => p.hand),
+    g.rules,
+  );
 
 /** The seat that emptied its hand: the turn stays there after roundover. */
 export const roundWinner = (g: GameState | null): number | null => (g && g.phase !== "playing" ? g.turn : null);
@@ -236,7 +245,7 @@ export const rowsBeforeRound = (rows: readonly ScoreRow[]): ScoreRow[] => rows.s
 
 export function scoreRows(g: GameState, deltas: readonly number[]): ScoreRow[] {
   return g.players
-    .map((p, i) => ({ seat: i, name: p.name, cards: p.hand.length, delta: deltas[i], total: g.totals[i] }))
+    .map((p, i) => ({ seat: i, name: seatName(p), cards: p.hand.length, delta: deltas[i], total: g.totals[i] }))
     .sort((a, b) => b.total - a.total || a.seat - b.seat);
 }
 
@@ -271,7 +280,7 @@ export const historyToActions = (h: readonly PlayRecord[]): Action[] =>
 export function gameLog(g: GameState): GameLog {
   // `totals` are the deal-time totals: in "scored" the state already holds this round's deltas,
   // which replayLog() would otherwise add a second time.
-  const deltas = g.phase === "scored" ? roundScore(g.players.map((p) => p.hand.length)) : null;
+  const deltas = g.phase === "scored" ? scoreOf(g) : null;
   const totals = deltas ? g.totals.map((t, i) => t - deltas[i]) : g.totals;
   return { seed: g.seed, rules: g.rules, round: g.round, leader: g.history[0]?.by ?? g.leader, totals, history: g.history, final: g };
 }
@@ -279,7 +288,7 @@ export function gameLog(g: GameState): GameLog {
 /** Rebuild the logged position: deal the same round, replay the history. */
 export function replayLog(log: GameLog): GameState {
   const seats = log.final.players.map((p) => ({ name: p.name, kind: p.kind, ...(p.personality !== undefined ? { personality: p.personality } : {}) }));
-  let g = deal(log.seed, log.rules, seats.length ? seats : DEFAULT_SEATS, log.round, log.totals, log.final.matchRounds ?? MATCH_ROUNDS);
+  let g = deal(log.seed, { ...DEFAULT_RULES, ...log.rules }, seats.length ? seats : DEFAULT_SEATS, log.round, log.totals, log.final.matchRounds ?? MATCH_ROUNDS);
   for (const a of historyToActions(log.history)) g = reduce(g, a);
   if (log.final.phase === "scored" && g.phase === "roundover") g = reduce(g, { type: "SCORE_ROUND" });
   return g;

@@ -1,17 +1,24 @@
 /** The full game unlock: what it gates, how it is remembered, and the store that sells it. */
 import { expect, test } from "vitest";
 import { memoryStorage } from "../settings/storage";
-import { LOCKED, type PurchasePort, UNLOCK_KEY, allowedDifficulty, canUse, parseUnlock, reconcile, serializeUnlock } from "./unlock";
+import { DEFAULT_RULES, withRules } from "../engine/rules";
+import { LOCKED, type PurchasePort, UNLOCK_KEY, allowedDifficulty, allowedRules, canUse, parseUnlock, reconcile, serializeUnlock } from "./unlock";
 import { UnlockStore } from "./unlockStore";
 
 test("everything is behind the one unlock; a stored Card sharp plays as Regular until it is bought", () => {
-  for (const f of ["cardSharp", "dailyHistory", "dailyArchive"] as const) {
+  for (const f of ["cardSharp", "dailyHistory", "dailyArchive", "houseRules"] as const) {
     expect(canUse(false, f)).toBe(false);
     expect(canUse(true, f)).toBe(true);
   }
   expect(allowedDifficulty("hard", false)).toBe("medium");
   expect(allowedDifficulty("hard", true)).toBe("hard");
   expect(allowedDifficulty("easy", false)).toBe("easy");
+});
+
+test("house rules play only with the unlock; the table's suit order and wrap are free", () => {
+  const house = withRules({ bombs: true, rounds: 4, table: "tw", straightWrap: true });
+  expect(allowedRules(house, true)).toBe(house);
+  expect(allowedRules(house, false)).toEqual({ ...DEFAULT_RULES, table: "tw", straightWrap: true });
 });
 
 test("parseUnlock: round-trips, and anything malformed is locked", () => {

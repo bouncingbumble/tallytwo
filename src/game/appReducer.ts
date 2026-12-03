@@ -27,19 +27,22 @@ export const INITIAL: AppState = { game: null, dealId: 0, daily: null, practice:
 
 /**
  * NEW_MATCH with `daily` deals that day's challenge: DAILY_ROUNDS rounds under DAILY_RULES,
- * whatever `rules` says; `practice` marks a past day played from the archive.
+ * whatever `rules` says bar the table's suit order (only the faces change, so the game is the
+ * same for everyone); `practice` marks a past day played from the archive.
  */
 export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string; practice?: boolean } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
 
-const sameRules = (a: RuleConfig, b: RuleConfig): boolean => a.straightWrap === b.straightWrap;
+const sameRules = (a: RuleConfig, b: RuleConfig): boolean => (Object.keys(a) as (keyof RuleConfig)[]).every((k) => a[k] === b[k]);
 
 /**
- * Settings apply to the game in progress, not only the next one. The combo on the table was
+ * Settings apply to the game in progress, not only the next one, bar the suit order and the match
+ * length, which keep what was dealt (a hand's suits must not change under it). The combo on the table was
  * keyed under the previous rules, so it is re-classified under the new ones; a play the new
  * rules no longer recognise (a wrap-around straight with wrapping turned off) stays as it was,
  * and is still beaten by any higher straight.
  */
-export function applyRules(g: GameState, rules: RuleConfig): GameState {
+export function applyRules(g: GameState, given: RuleConfig): GameState {
+  const rules = { ...given, table: g.rules.table, rounds: g.rules.rounds };
   if (sameRules(g.rules, rules)) return g;
   const lastPlay = g.lastPlay ? (classify(g.lastPlay.cards, rules) ?? g.lastPlay) : null;
   return { ...g, rules, lastPlay };
@@ -49,8 +52,11 @@ export function appReduce(s: AppState, a: AppAction): AppState {
   switch (a.type) {
     case "NEW_MATCH":
       clearPartitionCache();
-      if (a.daily) return { game: deal(a.seed, DAILY_RULES, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily, practice: !!a.practice };
-      return { game: deal(a.seed, a.rules, DEFAULT_SEATS), dealId: s.dealId + 1, daily: null, practice: false };
+      if (a.daily) {
+        const rules = { ...DAILY_RULES, table: a.rules.table };
+        return { game: deal(a.seed, rules, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily, practice: !!a.practice };
+      }
+      return { game: deal(a.seed, a.rules, DEFAULT_SEATS, 1, [0, 0, 0, 0], a.rules.rounds), dealId: s.dealId + 1, daily: null, practice: false };
     case "QUIT":
       return { game: null, dealId: s.dealId, daily: null, practice: false };
     case "SET_RULES": {

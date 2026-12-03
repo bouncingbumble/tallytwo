@@ -108,7 +108,7 @@ export function genMoves(hand: readonly Card[], rules: RuleConfig): Combo[] {
 
 /** The combos that may be played now: same shape as the table and beating it, or anything on an open lead. */
 export function legalMoves(hand: readonly Card[], lastPlay: Combo | null, rules: RuleConfig, need3D: boolean): Combo[] {
-  let ms = genMoves(hand, rules).filter((m) => beats(m, lastPlay));
+  let ms = genMoves(hand, rules).filter((m) => beats(m, lastPlay, rules));
   if (need3D) ms = ms.filter((m) => m.cards.includes(0));
   return ms;
 }

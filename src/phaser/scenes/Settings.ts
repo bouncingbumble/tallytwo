@@ -2,11 +2,14 @@
  * The settings sheet, labels verbatim from copy.ts. One sheet serves the title and
  * the table; only the footer differs: "Done" from the title; the seed line and Copy game log /
  * Quit game / Back to table in a game. Everything applies live, rules included (the store pushes
- * a rules change into the game in progress). No playback here: the audio director follows the
+ * a rules change into the game in progress), bar the suit order and match length: the next match. No playback here: the audio director follows the
  * switches via the settings store.
  */
 import type Phaser from "phaser";
 import type { Difficulty } from "../../ai/choose";
+import { suitOrder } from "../../engine/cards";
+import { MATCH_LENGTHS, type RuleConfig, type TableStyle } from "../../engine/rules";
+import { MATCH_ROUNDS } from "../../engine/state";
 import { serializeLog } from "../../game/appReducer";
 import { COPY } from "../../game/copy";
 import { gameLog } from "../../game/selectors";
@@ -36,6 +39,18 @@ const MOTION_PICK: readonly { value: MotionPref; label: string }[] = [
   { value: "auto", label: t.motionAuto },
   { value: "full", label: t.motionFull },
   { value: "reduced", label: t.motionReduced },
+];
+const TABLES: readonly { value: TableStyle; label: string }[] = [
+  { value: "hk", label: t.tableHK },
+  { value: "tw", label: t.tableTW },
+  { value: "ph", label: t.tablePH },
+];
+/** The house-rule switches: part of the full game. */
+const HOUSE_SWITCHES: readonly { key: "bombs" | "winnerLeads" | "strictPass" | "deucesDouble"; label: string; hint: string }[] = [
+  { key: "bombs", label: t.bombs, hint: t.bombsHint },
+  { key: "winnerLeads", label: t.winnerLeads, hint: t.winnerLeadsHint },
+  { key: "strictPass", label: t.strictPass, hint: t.strictPassHint },
+  { key: "deucesDouble", label: t.deucesDouble, hint: t.deucesDoubleHint },
 ];
 const PICKER_W = 176;
 const SLIDER_W = 200;
@@ -110,8 +125,26 @@ export class SettingsScene extends SheetScene {
       return b;
     });
 
+    const note = (s: string) => {
+      const n = text(this, 0, y, s, { size: FS_MIN, color: CSS.amber, wrap: w });
+      c.add(n);
+      y += Math.round(n.height) - 4 + 6;
+    };
+    const redraw = () => this.scene.restart({ resumed: true, carry: this.carry() });
+
     heading(t.tableRules);
+    if (game.game !== null && !game.view.daily) note(t.nextMatch);
+    // the hint shows the picked order, so a pick draws the sheet again
+    row(t.table, t.tableHint(suitOrder(rules().table)), PICKER_W, (x, ry) => {
+      const p = new Picker(this, x, ry, PICKER_W, TABLES, rules().table, (v) => {
+        settings.setRules({ table: v });
+        redraw();
+      });
+      target(this, "settings.table", p, { w: PICKER_W, h: TAP });
+      return p;
+    });
     switchRow(t.straightWrap, t.straightWrapHint, () => rules().straightWrap, (v) => settings.setRules({ straightWrap: v }));
+
     heading(t.tableFeel);
     // Card sharp is part of the full game: shown with a lock, and landing on it offers the unlock
     const sharp = canUse(owned, "cardSharp");
@@ -130,6 +163,18 @@ export class SettingsScene extends SheetScene {
     switchRow(t.sfx, undefined, () => opts().sfx, (v) => settings.setOpts({ sfx: v }));
     row(`${t.volume} · ${t.volumeMusic}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.music, (v) => setVolume({ music: v })));
     row(`${t.volume} · ${t.volumeSfx}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.sfx, (v) => setVolume({ sfx: v })));
+
+    // House rules are part of the full game: locked, they show the standard game and a tap offers the unlock
+    const house = canUse(owned, "houseRules");
+    const offer = () => openUnlock(this.app, "settings");
+    heading(t.houseRules);
+    if (!house) note(t.houseLocked);
+    for (const s of HOUSE_SWITCHES) {
+      if (house) switchRow(s.label, s.hint, () => rules()[s.key], (v) => settings.setRules({ [s.key]: v } as Partial<RuleConfig>));
+      else row(s.label, s.hint, Switch.W, (x, ry) => new Switch(this, x, ry, false, offer), offer);
+    }
+    const lengths = MATCH_LENGTHS.map((n) => ({ value: n, label: t.roundsLabel(n), locked: !house && n !== MATCH_ROUNDS }));
+    row(t.rounds, undefined, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, lengths, house ? rules().rounds : MATCH_ROUNDS, (v) => settings.setRules({ rounds: v }), offer));
 
     y += 14;
     const g = game.game;

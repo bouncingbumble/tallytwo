@@ -5,23 +5,27 @@
  * PURE.
  *
  * Free: the regular game against Greenhorn and Regular opponents, and today's daily challenge.
- * Unlocked: Card sharp opponents, the daily history beyond the last week, and past days'
- * challenges (the archive).
+ * Unlocked: Card sharp opponents, the daily history beyond the last week, past days'
+ * challenges (the archive) and the house rules. The regional table rules are free.
  */
 import type { Difficulty } from "../ai/choose";
+import { type RuleConfig, withoutHouseRules } from "../engine/rules";
 
 export const PRODUCT_ID = "tallytwo.fullgame";
 export const UNLOCK_KEY = "tallytwo.unlock";
 /** The daily record shows this many days (today included) without the unlock. */
 export const FREE_HISTORY_DAYS = 7;
 
-export type Feature = "cardSharp" | "dailyHistory" | "dailyArchive";
+export type Feature = "cardSharp" | "dailyHistory" | "dailyArchive" | "houseRules";
 
 /** Whether `feature` can be used. Everything is behind the one unlock. */
 export const canUse = (unlocked: boolean, _feature: Feature): boolean => unlocked;
 
 /** The opponents actually faced: Card sharp without the unlock plays as Regular (a stored "hard" from before). */
 export const allowedDifficulty = (d: Difficulty, unlocked: boolean): Difficulty => (d === "hard" && !canUse(unlocked, "cardSharp") ? "medium" : d);
+
+/** The rules actually played: stored house rules wait, switched off, until the unlock is bought. */
+export const allowedRules = (r: RuleConfig, unlocked: boolean): RuleConfig => (canUse(unlocked, "houseRules") ? r : withoutHouseRules(r));
 
 /** How the unlock was obtained: the store (verified by the shell at launch), or the test store. */
 export type UnlockSource = "store" | "test";

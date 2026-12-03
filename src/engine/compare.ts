@@ -1,4 +1,5 @@
 import type { Combo, FiveCardType } from "./combos";
+import type { RuleConfig } from "./rules";
 
 /**
  * Five-card hands rank by category first: any flush beats any straight, and so on up.
@@ -14,9 +15,13 @@ export const FIVE_CARD_ORDER: Record<FiveCardType, number> = {
 
 const isFive = (c: Combo): c is Combo & { type: FiveCardType } => c.cards.length === 5;
 
-/** Does `a` beat `b`? Anything beats an empty table. Card counts must match. */
-export function beats(a: Combo, b: Combo | null): boolean {
+/** A four of a kind or a straight flush: with the bombs house rule, it beats any single or pair. */
+const isBomb = (c: Combo): boolean => c.type === "four" || c.type === "straightflush";
+
+/** Does `a` beat `b`? Anything beats an empty table. Card counts must match, bar a bomb. */
+export function beats(a: Combo, b: Combo | null, rules?: RuleConfig): boolean {
   if (!b) return true;
+  if (rules?.bombs && isBomb(a) && b.cards.length < 5) return true;
   if (a.cards.length !== b.cards.length) return false;
   if (isFive(a) && isFive(b)) {
     const ca = FIVE_CARD_ORDER[a.type];

@@ -189,3 +189,14 @@ test("serializeLog is the GameLog shape as JSON", () => {
   expect(parsed.seed).toBe(7);
   expect(parsed.final).toEqual(JSON.parse(JSON.stringify(s.game)));
 });
+
+test("a match keeps its suit order and length through SET_RULES; other rules apply at once; a daily wears the player's suits", () => {
+  const s = appReduce(INITIAL, { type: "NEW_MATCH", seed: 4, rules: { ...DEFAULT_RULES, table: "tw", rounds: 4 } });
+  expect(s.game!.matchRounds).toBe(4);
+  const next = appReduce(s, { type: "SET_RULES", rules: { ...DEFAULT_RULES, table: "ph", rounds: 16, bombs: true } });
+  expect(next.game!.rules).toEqual({ ...DEFAULT_RULES, table: "tw", rounds: 4, bombs: true });
+  expect(next.game!.matchRounds).toBe(4);
+  expect(appReduce(s, { type: "SET_RULES", rules: { ...DEFAULT_RULES, table: "ph", rounds: 16 } })).toBe(s);
+  const daily = appReduce(INITIAL, { type: "NEW_MATCH", seed: 9, rules: { ...DEFAULT_RULES, table: "ph", bombs: true }, daily: "2026-11-29" });
+  expect(daily.game!.rules).toEqual({ ...DEFAULT_RULES, table: "ph" });
+});

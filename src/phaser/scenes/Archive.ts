@@ -17,7 +17,7 @@ import { SheetScene } from "./sheet";
 import { openUnlock } from "./Unlock";
 
 const t = COPY.archive;
-const PLACES = ["1st", "2nd", "3rd", "4th"];
+const PLACES = COPY.places;
 const PLAY_W = 120;
 
 /** "Fri 27 Nov". */

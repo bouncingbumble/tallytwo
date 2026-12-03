@@ -31,7 +31,7 @@ test("an earlier blob with changed values keeps every one that still exists", ()
   const rules = { passLocksOut: true, straightWrap: true, flushSuitFirst: false, mustLeadWith3D: false, laterRoundLead: "loser" };
   const opts = { difficulty: "hard", speed: "slow", music: false, sfx: false, reduceMotion: true }; // the retired autoPass and sortBy are dropped: the player is never passed for, and a fresh deal is always in value order
   const s = parseSettings(JSON.stringify({ rules, opts }));
-  expect(s.rules).toEqual({ straightWrap: true }); // passLocksOut, mustLeadWith3D, laterRoundLead and flushSuitFirst are no longer flags (flushes always rank by suit first)
+  expect(s.rules).toEqual({ ...DEFAULT_RULES, straightWrap: true }); // passLocksOut, mustLeadWith3D, laterRoundLead and flushSuitFirst are no longer flags (flushes always rank by suit first)
   expect(s.opts).toEqual({ difficulty: "hard", gameSpeed: "slow", hints: false, sfx: false, volume: { music: 0, sfx: 1 }, motion: "reduced", swipe: true, flick: true, playButton: true, swipeHintSeen: false }); // the old piano switch off -> music volume 0; the old reduceMotion on -> motion "reduced"
 });
 
@@ -153,7 +153,7 @@ test("settingsReduce: SET_OPTS merges a patch over the opts, SET_RULES over the 
 describe("the first-time player", () => {
   test("nothing stored: Greenhorn opponents and hints on; everything else the defaults", () => {
     expect(settingsFor(null)).toEqual({ ...DEFAULTS, opts: { ...DEFAULTS.opts, difficulty: "easy", hints: true } });
-    expect(settingsFor(null)).toBe(FIRST_TIME);
+    expect(settingsFor(null)).toEqual(FIRST_TIME);
   });
   test("anything stored is a returning player, even an unreadable blob", () => {
     expect(settingsFor(JSON.stringify(DEFAULTS))).toEqual(DEFAULTS);
@@ -185,4 +185,18 @@ test("the Play button: on by default (a blob from before it existed gets it), ke
   expect(DEFAULTS.opts.playButton).toBe(true);
   expect(parseSettings(JSON.stringify({ opts: { flick: true } })).opts.playButton).toBe(true);
   expect(parseSettings(JSON.stringify({ opts: { playButton: false } })).opts.playButton).toBe(false);
+});
+
+describe("table and house rules", () => {
+  test("a new player, or a blob from before table rules, gets the region's table; a picked one stays", () => {
+    expect(settingsFor(null, "tw").rules.table).toBe("tw");
+    expect(settingsFor(JSON.stringify({ rules: { straightWrap: true } }), "ph").rules).toEqual({ ...DEFAULT_RULES, straightWrap: true, table: "ph" });
+    expect(settingsFor(JSON.stringify({ rules: { table: "hk" } }), "tw").rules.table).toBe("hk");
+    expect(parseSettings(JSON.stringify({ rules: { table: "mars" } })).rules.table).toBe("hk");
+  });
+  test("house rules round-trip; a match length that is not offered falls back to 8", () => {
+    const rules = { ...DEFAULT_RULES, bombs: true, winnerLeads: true, strictPass: true, deucesDouble: true, rounds: 16 };
+    expect(parseSettings(serializeSettings({ ...DEFAULTS, rules })).rules).toEqual(rules);
+    expect(parseSettings(JSON.stringify({ rules: { rounds: 5, bombs: "yes" } })).rules).toEqual(DEFAULT_RULES);
+  });
 });

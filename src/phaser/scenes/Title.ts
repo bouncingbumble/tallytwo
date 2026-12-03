@@ -19,6 +19,7 @@ import Phaser from "phaser";
 import { COPY } from "../../game/copy";
 import { dailySeed } from "../../game/daily";
 import { newSeed } from "../../game/seeds";
+import { allowedRules } from "../../game/unlock";
 import { DOORS_FRAMES_MS, DOORS_MS, EASE, MOTION, TITLE, TRANSITION } from "../../game/timing";
 import { WIDE_W } from "../../platform/env";
 import { art, standing } from "../art";
@@ -174,7 +175,7 @@ export class TitleScene extends BaseScene {
     art(this, mx + Math.floor((menuW - 86) / 2), my, "painting");
     const by = my + 94 + 14;
     const menu = this.add.container(0, 0);
-    const { game, settings, sheet, daily, dailyRequest } = this.app;
+    const { game, settings, sheet, daily, dailyRequest, unlock } = this.app;
 
     /** Through the doors into a regular match, or into a day's challenge (a past one as practice). */
     const deal = (pick: { day: string; practice: boolean } | null = null) => {
@@ -197,7 +198,7 @@ export class TitleScene extends BaseScene {
       const go = () =>
         pick
           ? game.act({ type: "NEW_MATCH", seed: dailySeed(pick.day, 1), rules: settings.rules, daily: pick.day, practice: pick.practice })
-          : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: settings.rules });
+          : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: allowedRules(settings.rules, unlock.unlocked) });
       this.after(DOORS_MS, () => this.#throughDoors(doorsX + 93, doorsY + 79, go));
     };
     const openSheet = (s: "howto" | "settings" | "daily") => {

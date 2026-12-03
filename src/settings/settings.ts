@@ -3,7 +3,7 @@
  * change into the game in progress (appReducer SET_RULES); opts are read live. parseSettings()
  * accepts any blob an earlier version saved under KEY and fills in the fields it never had.
  */
-import { DEFAULT_RULES, type RuleConfig } from "../engine/rules";
+import { DEFAULT_RULES, MATCH_LENGTHS, type RuleConfig, TABLE_STYLES, type TableStyle } from "../engine/rules";
 import type { Difficulty } from "../ai/choose";
 import { GAME_SPEEDS, type GameSpeed } from "../game/timing";
 
@@ -85,8 +85,11 @@ function legacySpeed(o: Record<string, unknown>): GameSpeed | null {
   return "slow";
 }
 
-/** Field-by-field merge over DEFAULTS: unknown keys dropped, wrong types replaced. Never throws. */
-export function parseSettings(raw: string | null | undefined): Settings {
+/**
+ * Field-by-field merge over DEFAULTS: unknown keys dropped, wrong types replaced. Never throws.
+ * `table` is the suit order for a blob that never had one (the player's region, platform/locale.ts).
+ */
+export function parseSettings(raw: string | null | undefined, table: TableStyle = DEFAULT_RULES.table): Settings {
   let data: unknown = null;
   if (typeof raw === "string" && raw.length) {
     try {
@@ -103,6 +106,12 @@ export function parseSettings(raw: string | null | undefined): Settings {
   return {
     rules: {
       straightWrap: bool(r.straightWrap, D.rules.straightWrap),
+      table: oneOf<TableStyle>(r.table, TABLE_STYLES, table),
+      bombs: bool(r.bombs, D.rules.bombs),
+      winnerLeads: bool(r.winnerLeads, D.rules.winnerLeads),
+      strictPass: bool(r.strictPass, D.rules.strictPass),
+      deucesDouble: bool(r.deucesDouble, D.rules.deucesDouble),
+      rounds: oneOf<number>(r.rounds, MATCH_LENGTHS, D.rules.rounds),
     },
     opts: {
       difficulty: oneOf<Difficulty>(o.difficulty, ["easy", "medium", "hard"], D.opts.difficulty),
@@ -136,6 +145,8 @@ export const FIRST_TIME: Settings = { ...DEFAULTS, opts: { ...DEFAULTS.opts, dif
 /**
  * The settings for what storage returned. Nothing stored at all (`null`: this browser, or this
  * shell install, has never saved settings) is a first-time player; anything stored, even a blob
- * that no longer parses, is a returning one and gets parseSettings' merge over DEFAULTS.
+ * that no longer parses, is a returning one and gets parseSettings' merge over DEFAULTS. Either
+ * way a player who never picked table rules gets `table`, their region's.
  */
-export const settingsFor = (raw: string | null | undefined): Settings => (raw === null || raw === undefined ? FIRST_TIME : parseSettings(raw));
+export const settingsFor = (raw: string | null | undefined, table: TableStyle = DEFAULT_RULES.table): Settings =>
+  raw === null || raw === undefined ? { ...FIRST_TIME, rules: { ...FIRST_TIME.rules, table } } : parseSettings(raw, table);

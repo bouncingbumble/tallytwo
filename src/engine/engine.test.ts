@@ -6,13 +6,13 @@ import { describe, expect, test } from "vitest";
 import { aiRngFor } from "../game/seeds";
 import { aiTurn } from "../ai/aiTurn";
 import { clearPartitionCache } from "../ai/partition";
-import { type Card, RANKS, cardCode, cardName, makeDeck, mulberry32, parseCard, parseCards, rank, shuffle, suit } from "./cards";
+import { type Card, RANKS, cardCode, cardName, makeDeck, mulberry32, parseCard, parseCards, rank, shuffle, suit, suitOrder } from "./cards";
 import { type Combo, classify, describe as describeCombo } from "./combos";
 import { beats } from "./compare";
 import { type Action, DEFAULT_SEATS, IllegalActionError, type Seat, deal, reduce, replay } from "./reducer";
-import { DEFAULT_RULES, withRules } from "./rules";
-import { cardPenalty, roundScore } from "./scoring";
-import type { GameState } from "./state";
+import { DEFAULT_RULES, withRules, withoutHouseRules } from "./rules";
+import { cardPenalty, handsScore, roundScore } from "./scoring";
+import { type GameState, needThreeD } from "./state";
 
 const R = DEFAULT_RULES;
 const C = (codes: string): Combo => {
@@ -21,7 +21,7 @@ const C = (codes: string): Combo => {
   return c;
 };
 const typeOf = (codes: string, rules = R) => classify(parseCards(codes), rules)?.type ?? null;
-const cmp = (a: string, b: string, rules = R) => beats(classify(parseCards(a), rules)!, classify(parseCards(b), rules)!);
+const cmp = (a: string, b: string, rules = R) => beats(classify(parseCards(a), rules)!, classify(parseCards(b), rules)!, rules);
 
 /** All-AI seats, so a round can be driven to the end without a human. */
 const AI_SEATS: Seat[] = [
@@ -228,7 +228,7 @@ describe("reducer", () => {
     const h = g0.players[0].hand;
     const nonPair = h.find((c) => c !== 0 && rank(c) !== rank(h[1]))!;
     expect(() => reduce(g0, { type: "PLAY", player: 0, cards: [h[1], nonPair] })).toThrow(/shape/);
-    expect(() => reduce(g0, { type: "PLAY", player: 0, cards: [h[1]] })).toThrow(/3♦/);
+    expect(() => reduce(g0, { type: "PLAY", player: 0, cards: [h[1]] })).toThrow(/lowest card/);
     expect(() => reduce(g0, { type: "PASS", player: 0 })).toThrow(/open lead/);
     const g1 = reduce(g0, { type: "PLAY", player: 0, cards: [0] });
     expect(g1.lastPlay?.type).toBe("single");
@@ -339,5 +339,72 @@ describe("replay", () => {
     expect(plays).toBeGreaterThan(0);
     const played = new Set<Card>(final.history.flatMap((r) => r.cards));
     expect(played.size).toBe(52 - final.players.reduce((n, p) => n + p.hand.length, 0));
+  });
+});
+
+describe("table rules", () => {
+  test("a table's suit order only changes the faces: Taiwan and the Philippines lead with the 3♣", () => {
+    expect(suitOrder("hk")).toEqual(["♦", "♣", "♥", "♠"]);
+    expect(suitOrder("tw")).toEqual(["♣", "♦", "♥", "♠"]);
+    expect(suitOrder("ph")).toEqual(["♣", "♠", "♥", "♦"]);
+    expect(cardName(0, "tw")).toBe("Three of Clubs");
+    expect(cardName(51, "ph")).toBe("Deuce of Diamonds");
+    expect(describeCombo(C("3D"), "ph")).toBe("Three of Clubs");
+    // the deal and its leader are the same at every table
+    const seed = seedWhereSeat0Leads();
+    expect(deal(seed, withRules({ table: "tw" })).players).toEqual(deal(seed, R).players);
+  });
+});
+
+describe("house rules", () => {
+  const BOMBS = withRules({ bombs: true });
+  test("bombs: a four of a kind or a straight flush beats any single or pair, and nothing else does", () => {
+    expect(cmp("3D 3C 3H 3S 4D", "2S", BOMBS)).toBe(true);
+    expect(cmp("3D 4D 5D 6D 7D", "2H 2S", BOMBS)).toBe(true);
+    expect(cmp("3D 3C 3H 3S 4D", "2S")).toBe(false);
+    expect(cmp("4D 4C 4H 5H 5S", "2S", BOMBS)).toBe(false); // a full house is no bomb
+    expect(cmp("3D 3C 3H 3S 4D", "4D 5C 6H 7S 8D", BOMBS)).toBe(true); // five against five as ever
+  });
+
+  test("winner leads: the next round opens with the last winner, free to play anything", () => {
+    const rules = withRules({ winnerLeads: true });
+    const { final } = playToEnd(7, AI_SEATS, rules);
+    const winner = final.turn;
+    const next = reduce(reduce(final, { type: "SCORE_ROUND" }), { type: "NEXT_ROUND", seed: 8 });
+    expect(next.turn).toBe(winner);
+    expect(next.leader).toBe(winner);
+    expect(needThreeD(next)).toBe(false);
+    const std = reduce(reduce(playToEnd(7).final, { type: "SCORE_ROUND" }), { type: "NEXT_ROUND", seed: 8 });
+    expect(std.players[std.turn].hand).toContain(0);
+  });
+
+  test("pass and you're out: a seat that passed is skipped until the table clears", () => {
+    const rules = withRules({ strictPass: true });
+    const seed = seedWhereSeat0Leads();
+    let g = deal(seed, rules, AI_SEATS);
+    g = reduce(g, { type: "PLAY", player: 0, cards: [0] });
+    g = reduce(g, { type: "PASS", player: 1 });
+    const two = g.players[2].hand.find((c) => c > 0)!;
+    g = reduce(g, { type: "PLAY", player: 2, cards: [two] });
+    expect(g.players[1].passed).toBe(true); // a play does not bring a passed seat back
+    const three = g.players[3].hand.find((c) => c > two);
+    g = three === undefined ? reduce(g, { type: "PASS", player: 3 }) : reduce(g, { type: "PLAY", player: 3, cards: [three] });
+    g = reduce(g, { type: "PASS", player: 0 });
+    // seat 1 passed earlier, so the turn goes past it
+    expect(g.turn).not.toBe(1);
+    // and a whole AI round still ends
+    expect(playToEnd(11, AI_SEATS, rules).final.phase).toBe("roundover");
+  });
+
+  test("deuces cost double: each 2 left doubles a loser's penalty; the round still sums to zero", () => {
+    const hands = [[], parseCards("3D 4D 2S"), parseCards("3C 2H 2S 5D"), parseCards("6D")];
+    expect(handsScore(hands, R)).toEqual([8, -3, -4, -1]);
+    expect(handsScore(hands, withRules({ deucesDouble: true }))).toEqual([23, -6, -16, -1]);
+    expect(roundScore([0, 3], [0, 2])).toEqual([12, -12]);
+  });
+
+  test("without the full game every house rule is off and the match is the standard length", () => {
+    const all = withRules({ bombs: true, winnerLeads: true, strictPass: true, deucesDouble: true, rounds: 16, straightWrap: true, table: "ph" });
+    expect(withoutHouseRules(all)).toEqual(withRules({ straightWrap: true, table: "ph" }));
   });
 });

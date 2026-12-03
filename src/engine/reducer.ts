@@ -13,13 +13,14 @@
  *   PLAY        the seat on turn plays a legal combo
  *   PASS        the seat on turn passes (never legal on an open lead)
  *   SCORE_ROUND roundover -> scored: apply roundScore() to the totals
- *   NEXT_ROUND  deal the next round with the same rules and seats; the 3♦ holder leads again
+ *   NEXT_ROUND  deal the next round with the same rules and seats; the lowest three's holder
+ *               leads again (or the last winner, with winnerLeads)
  */
-import { type Card, THREE_OF_DIAMONDS, makeDeck, mulberry32, shuffle } from "./cards";
+import { type Card, LOWEST_CARD, makeDeck, mulberry32, shuffle } from "./cards";
 import { classify } from "./combos";
 import { beats } from "./compare";
 import type { RuleConfig } from "./rules";
-import { roundScore } from "./scoring";
+import { handsScore } from "./scoring";
 import { type GameState, MATCH_ROUNDS, type Player, type PlayerKind, needThreeD } from "./state";
 
 export type Action =
@@ -44,8 +45,8 @@ export const DEFAULT_SEATS: readonly Seat[] = [
 ];
 
 /**
- * Deal a round. Every round is led by whoever holds the 3♦, and that opening play must include
- * it. Hands come out sorted ascending.
+ * Deal a round. It is led by whoever holds the lowest card (the 3♦ in Hong Kong), and that
+ * opening play must include it. Hands come out sorted ascending.
  */
 export function deal(
   seed: number,
@@ -69,7 +70,7 @@ export function deal(
     passed: false,
   }));
 
-  const lead = players.findIndex((p) => p.hand.includes(THREE_OF_DIAMONDS));
+  const lead = players.findIndex((p) => p.hand.includes(LOWEST_CARD));
   return {
     seed,
     round,
@@ -101,8 +102,16 @@ export class IllegalActionError extends Error {
 const seatsOf = (g: GameState): Seat[] =>
   g.players.map((p) => ({ name: p.name, kind: p.kind, ...(p.personality !== undefined ? { personality: p.personality } : {}) }));
 
-/** The next seat to act after `from`. A seat that passed may play again when the trick comes back round. */
-const nextSeat = (g: GameState, from: number): number => (from + 1) % g.players.length;
+/**
+ * The next seat to act after `from`. A seat that passed may play again when the trick comes back
+ * round, unless strictPass sits it out until the table clears.
+ */
+function nextSeat(g: GameState, from: number): number {
+  let s = (from + 1) % g.players.length;
+  // the last seat to play never passed since, so this stops there at the latest
+  if (g.rules.strictPass) while (g.players[s].passed && s !== g.lastBy) s = (s + 1) % g.players.length;
+  return s;
+}
 
 function play(g: GameState, a: Extract<Action, { type: "PLAY" }>): GameState {
   if (g.phase !== "playing") throw new IllegalActionError(`phase is ${g.phase}`, a);
@@ -114,12 +123,13 @@ function play(g: GameState, a: Extract<Action, { type: "PLAY" }>): GameState {
   if (!cards.every((c) => hand.includes(c))) throw new IllegalActionError("cards not in hand", a);
   const combo = classify(cards, g.rules);
   if (!combo) throw new IllegalActionError("not a legal hand shape", a);
-  if (!beats(combo, g.lastPlay)) throw new IllegalActionError("does not beat the table", a);
-  if (needThreeD(g) && !cards.includes(THREE_OF_DIAMONDS)) throw new IllegalActionError("opening lead must include the 3♦", a);
+  if (!beats(combo, g.lastPlay, g.rules)) throw new IllegalActionError("does not beat the table", a);
+  if (needThreeD(g) && !cards.includes(LOWEST_CARD)) throw new IllegalActionError("opening lead must include the lowest card", a);
 
   const gone = new Set(cards);
+  // a pass lasts until the next play, or until the table clears with strictPass
   const players = g.players.map((p, i) =>
-    i === a.player ? { ...p, hand: p.hand.filter((c) => !gone.has(c)), passed: false } : { ...p, passed: false },
+    i === a.player ? { ...p, hand: p.hand.filter((c) => !gone.has(c)), passed: false } : { ...p, passed: g.rules.strictPass && p.passed },
   );
   const emptied = players[a.player].hand.length === 0;
   const next: GameState = {
@@ -165,12 +175,17 @@ function pass(g: GameState, a: Extract<Action, { type: "PASS" }>): GameState {
 
 function scoreRound(g: GameState, a: Action): GameState {
   if (g.phase !== "roundover") throw new IllegalActionError(`phase is ${g.phase}`, a);
-  const delta = roundScore(g.players.map((p) => p.hand.length));
+  const delta = handsScore(
+    g.players.map((p) => p.hand),
+    g.rules,
+  );
   return { ...g, phase: "scored", totals: g.totals.map((t, i) => t + delta[i]) };
 }
 
 function nextRound(g: GameState, seed: number): GameState {
-  return deal(seed, g.rules, seatsOf(g), g.round + 1, g.totals, g.matchRounds);
+  const next = deal(seed, g.rules, seatsOf(g), g.round + 1, g.totals, g.matchRounds);
+  // the turn stayed on the last round's winner (play)
+  return g.rules.winnerLeads ? { ...next, turn: g.turn, leader: g.turn, forced3D: false } : next;
 }
 
 export function reduce(state: GameState, action: Action): GameState {

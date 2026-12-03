@@ -10,6 +10,7 @@
 import type { Difficulty } from "../ai/choose";
 import { DEFAULT_RULES, type RuleConfig } from "../engine/rules";
 import type { GameState } from "../engine/state";
+import { COPY } from "./copy";
 import { newSeed } from "./seeds";
 
 export const DAILY_ROUNDS = 3;
@@ -187,7 +188,6 @@ export function bestDays(book: DailyBook, n = 10): DailyResult[] {
 }
 
 const MEDALS = ["🥇", "🥈", "🥉", "🌵"];
-const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 /** A bar square is worth this many points (at least one square, at most BAR_MAX). */
 const BAR_STEP = 3;
 const BAR_MAX = 8;
@@ -208,12 +208,12 @@ const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` :
  *     🥇 1st  💰 +46
  */
 export function shareText(r: DailyResult): string {
-  const lines = ["🤠 Tally Two Daily", ""];
+  const lines = [COPY.share.header, ""];
   for (const s of r.scores) {
     const n = Math.max(1, Math.min(BAR_MAX, Math.ceil(Math.abs(s) / BAR_STEP)));
     lines.push(`${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
   }
-  const place = r.place ? `${MEDALS[r.place - 1]} ${ORDINALS[r.place - 1]}  ` : "";
+  const place = r.place ? `${MEDALS[r.place - 1]} ${COPY.places[r.place - 1]}  ` : "";
   lines.push("", `${place}💰 ${signedNum(r.total)}`);
   return lines.join("\n");
 }

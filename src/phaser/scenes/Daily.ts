@@ -17,7 +17,7 @@ import { Button } from "../widgets";
 import { SheetScene } from "./sheet";
 
 const t = COPY.daily;
-const PLACES = ["1st", "2nd", "3rd", "4th"];
+const PLACES = COPY.places;
 const ROW_H = 30;
 
 /** "Saturday 29 November", in the player's own language. */
@@ -142,7 +142,7 @@ export class DailyScene extends SheetScene {
         const isToday = r.day === today;
         const color = isToday ? CSS.amber : CSS.bone;
         c.add(this.add.rectangle(0, y, w, 1, 0xc9b08a, 0.12).setOrigin(0, 0));
-        const cellsRow = [String(i + 1), isToday ? `${shortDay(r.day)} · today` : shortDay(r.day), signed(r.total), r.place ? PLACES[r.place - 1] : "–"];
+        const cellsRow = [String(i + 1), isToday ? `${shortDay(r.day)} · ${t.todayTag}` : shortDay(r.day), signed(r.total), r.place ? PLACES[r.place - 1] : "–"];
         cellsRow.forEach((v, j) => c.add(text(this, cols[j], y + 5, v, { size: FS_EM, color, bold: isToday || j === 2 }).setOrigin(j >= 2 ? 1 : 0, 0)));
         y += ROW_H;
       });

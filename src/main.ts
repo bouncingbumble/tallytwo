@@ -11,11 +11,13 @@ import Phaser from "phaser";
 import { directAudio } from "./audio/director";
 import { WebAudio } from "./audio/WebAudio";
 import { Value } from "./game/observable";
-import type { Sheet } from "./game/selectors";
+import { type Sheet, seatName } from "./game/selectors";
+import { LANG } from "./game/copy";
+import { deviceTable } from "./game/locale";
 import { DailyStore } from "./game/dailyStore";
 import { keepMatch } from "./game/matchSave";
 import { GameStore } from "./game/store";
-import { allowedDifficulty } from "./game/unlock";
+import { allowedDifficulty, allowedRules } from "./game/unlock";
 import { UnlockStore } from "./game/unlockStore";
 import { bridge, bridgeShell } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
@@ -30,6 +32,7 @@ import { webStorage } from "./platform/webStorage";
 import { guardContext } from "./phaser/contextLoss";
 import { direct } from "./phaser/director";
 import { bindMotion } from "./phaser/motion";
+import { setCardTable } from "./phaser/cards";
 import { markDirty, renderOnDemand } from "./phaser/onDemand";
 import { installPerf, perfEnabled } from "./phaser/perf";
 import { BootScene } from "./phaser/scenes/Boot";
@@ -69,7 +72,9 @@ function boot(): void {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (session) session.type = "ambient";
   const storage = bridge.host ? bridgeStorage : webStorage; // a shell owns durable storage (docs/SHELL.md)
-  const settings = new SettingsStore(storage);
+  document.documentElement.lang = LANG;
+  // a new player starts on their region's table rules (game/locale.ts)
+  const settings = new SettingsStore(storage, deviceTable());
   // the full game unlock: the iPhone app's App Store, a test store in development (?purchases=test), or none
   const unlock = new UnlockStore(storage, purchasePortFor(bridge, import.meta.env.DEV, location.search));
   void unlock.hydrate();
@@ -78,12 +83,19 @@ function boot(): void {
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
   const game = new GameStore({ audio, clock, shell: bridgeShell, opts: pick(), think: workerThink() });
-  // settings flow into the game: rules apply to the game in progress, opts to the turn loop
-  settings.subscribe(() => {
-    game.setRules(settings.rules);
+  // the cards wear the match's suits, else the settings' (subscribed before any scene, so a new
+  // match's cards are drawn with its suits)
+  const syncTable = () => setCardTable(game.view.game?.rules.table ?? settings.rules.table);
+  game.subscribe(syncTable);
+  // settings flow into the game: rules apply to the game in progress (house rules only with the
+  // unlock), opts to the turn loop
+  const flow = () => {
+    game.setRules(allowedRules(settings.rules, unlock.unlocked));
     game.setOpts(pick());
-  });
-  unlock.subscribe(() => game.setOpts(pick()));
+    syncTable();
+  };
+  settings.subscribe(flow);
+  unlock.subscribe(flow);
   void settings.hydrate();
   // the daily challenge's results on this device, recorded as a daily is played
   const daily = new DailyStore(storage);
@@ -111,7 +123,7 @@ function boot(): void {
   game.subscribe(() => {
     const v = game.view;
     const g = v.game;
-    const say = g?.lastPlay && g.lastBy !== null ? `${g.players[g.lastBy].name} played ${describe(g.lastPlay)}.` : "";
+    const say = g?.lastPlay && g.lastBy !== null ? `${seatName(g.players[g.lastBy])} played ${describe(g.lastPlay, g.rules.table)}.` : "";
     if (live.textContent !== say) live.textContent = say;
   });
 

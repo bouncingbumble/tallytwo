@@ -3,6 +3,7 @@
  * next launch. Written through the same StoragePort as the settings; cleared (an empty string)
  * when the match is quit. PURE apart from the port.
  */
+import { DEFAULT_RULES } from "../engine/rules";
 import type { StoragePort } from "../settings/storage";
 import type { AppState } from "./appReducer";
 import type { GameStore } from "./store";
@@ -40,7 +41,9 @@ export function parseMatch(raw: string | null): SavedMatch | null {
       Array.isArray(g.totals) &&
       Array.isArray(g.history);
     if (!ok) return null;
-    return { state: { game: o.game as AppState["game"], dealId: 0, daily: o.daily as string | null, practice: o.practice as boolean }, aiRngState: o.aiRngState as number };
+    // a save from before a rule existed plays it at its default
+    const game = { ...(o.game as NonNullable<AppState["game"]>), rules: { ...DEFAULT_RULES, ...(g.rules as object) } };
+    return { state: { game, dealId: 0, daily: o.daily as string | null, practice: o.practice as boolean }, aiRngState: o.aiRngState as number };
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@
  * Settings: one reducer, hydrated once from the StoragePort and persisted on every change after
  * that. The port arrives as a constructor argument, never an import. PURE.
  */
-import type { RuleConfig } from "../engine/rules";
+import { DEFAULT_RULES, type RuleConfig, type TableStyle } from "../engine/rules";
 import { Observable } from "../game/observable";
 import { DEFAULTS, KEY, type Opts, type Settings, serializeSettings, settingsFor } from "./settings";
 import type { StoragePort } from "./storage";
@@ -31,10 +31,13 @@ export function settingsReduce(s: SettingsState, a: SettingsAction): SettingsSta
 export class SettingsStore extends Observable {
   #state: SettingsState = SETTINGS_INITIAL;
   readonly #storage: StoragePort;
+  /** The table rules for a player who never picked any: their region's. */
+  readonly #table: TableStyle;
 
-  constructor(storage: StoragePort) {
+  constructor(storage: StoragePort, table: TableStyle = DEFAULT_RULES.table) {
     super();
     this.#storage = storage;
+    this.#table = table;
   }
 
   get state(): SettingsState {
@@ -61,7 +64,7 @@ export class SettingsStore extends Observable {
   async hydrate(): Promise<void> {
     let settings: Settings;
     try {
-      settings = settingsFor(await this.#storage.get(KEY));
+      settings = settingsFor(await this.#storage.get(KEY), this.#table);
     } catch {
       settings = DEFAULTS;
     }

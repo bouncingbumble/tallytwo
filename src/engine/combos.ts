@@ -1,5 +1,5 @@
-import { type Card, rank, suit, RANK_NAMES, RANK_PLURALS, SUIT_NAMES } from "./cards";
-import type { RuleConfig } from "./rules";
+import { type Card, rank, suit, suitFace, RANK_NAMES, RANK_PLURALS, SUIT_NAMES } from "./cards";
+import type { RuleConfig, TableStyle } from "./rules";
 
 export type FiveCardType = "straight" | "flush" | "fullhouse" | "four" | "straightflush";
 export type ComboType = "single" | "pair" | FiveCardType;
@@ -67,10 +67,11 @@ export function classify(cards: readonly Card[], rules: RuleConfig): Combo | nul
 }
 
 /** "Full House, Kings over Fours" — the words on the wooden sign. */
-export function describe(combo: Combo | null): string {
+export function describe(combo: Combo | null, table: TableStyle = "hk"): string {
   if (!combo) return "—";
   const c = combo.cards;
   const hi = c[c.length - 1];
+  const suitName = SUIT_NAMES[suitFace(hi, table)];
   const byRank = () => {
     const m = new Map<number, number>();
     for (const v of c) m.set(rank(v), (m.get(rank(v)) ?? 0) + 1);
@@ -78,13 +79,13 @@ export function describe(combo: Combo | null): string {
   };
   switch (combo.type) {
     case "single":
-      return `${RANK_NAMES[rank(hi)]} of ${SUIT_NAMES[suit(hi)]}`;
+      return `${RANK_NAMES[rank(hi)]} of ${suitName}`;
     case "pair":
       return `Pair of ${RANK_PLURALS[rank(hi)]}`;
     case "straight":
       return `Straight, ${RANK_NAMES[rank(hi)]} high`;
     case "flush":
-      return `Flush in ${SUIT_NAMES[suit(hi)]}, ${RANK_NAMES[rank(hi)]} high`;
+      return `Flush in ${suitName}, ${RANK_NAMES[rank(hi)]} high`;
     case "fullhouse": {
       const m = byRank();
       let trip = 0;
@@ -102,6 +103,6 @@ export function describe(combo: Combo | null): string {
       return `Four ${RANK_PLURALS[quad]}`;
     }
     case "straightflush":
-      return `Straight Flush in ${SUIT_NAMES[suit(hi)]}, ${RANK_NAMES[rank(hi)]} high`;
+      return `Straight Flush in ${suitName}, ${RANK_NAMES[rank(hi)]} high`;
   }
 }

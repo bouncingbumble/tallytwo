@@ -20,7 +20,8 @@ import { COPY } from "../../game/copy";
 import { seedFor } from "../../game/daily";
 import { shareToday } from "../share";
 import { newSeed } from "../../game/seeds";
-import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows } from "../../game/selectors";
+import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows, seatName } from "../../game/selectors";
+import { allowedRules } from "../../game/unlock";
 import { EASE, MOTION, POSTER } from "../../game/timing";
 import { art } from "../art";
 import { pop } from "../fx";
@@ -68,7 +69,7 @@ export class PosterScene extends BaseScene {
   create(): void {
     this.setup();
     const { W, H } = this;
-    const { game, settings, sheet } = this.app;
+    const { game, settings, sheet, unlock } = this.app;
     /** The day, when this is a daily challenge: its next deal is the day's, and its last poster leads to the board. */
     const daily = game.view.daily;
     const practice = game.view.practice;
@@ -118,7 +119,7 @@ export class PosterScene extends BaseScene {
       layer.add(art(this, face.x, face.y, key, fw, fh));
       ly += fh + 2;
     }
-    const name = text(this, leftW / 2, ly + 2, g.players[winner].name, { size: 20, font: WESTERN, color: ink, align: "center", wrap: leftW }).setOrigin(0.5, 0);
+    const name = text(this, leftW / 2, ly + 2, seatName(g.players[winner]), { size: 20, font: WESTERN, color: ink, align: "center", wrap: leftW }).setOrigin(0.5, 0);
     layer.add(name);
     ly += Math.round(name.height) - 4 + 6;
     if (final) {
@@ -189,7 +190,7 @@ export class PosterScene extends BaseScene {
         final && daily
           ? new Button(this, 0, by, bw, TAP, COPY.poster.pastChallenges, { kind: "primary", onClick: go(toBoard), onDisabledTap: skip })
           : final
-            ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: settings.rules })), onDisabledTap: skip })
+            ? new Button(this, 0, by, bw, TAP, COPY.poster.newMatch, { kind: "primary", onClick: go(() => game.act({ type: "NEW_MATCH", seed: newSeed(1), rules: allowedRules(settings.rules, unlock.unlocked) })), onDisabledTap: skip })
             : new Button(this, 0, by, bw, TAP, COPY.poster.nextRound, { kind: "primary", onClick: go(() => game.act({ type: "NEXT_ROUND", seed: seedFor(daily, g.round + 1) })), onDisabledTap: skip });
       const quit = new Button(this, bw + 8, by, inner - bw - 8, TAP, COPY.poster.quit, { kind: "ghostDark", onClick: go(() => game.act({ type: "QUIT" })), onDisabledTap: skip });
       this.#buttons = [primary, quit];

@@ -2,16 +2,17 @@
  * How to play: the text from copy.ts, with the two example rows as small cards. It starts no music
  * of its own: the audio director derives the results loop from sheet === "howto".
  */
+import { suitOrder } from "../../engine/cards";
 import { COPY } from "../../game/copy";
 import { PLAY_CARD_H, PLAY_CARD_W } from "../../render/scale";
-import { CardView } from "../cards";
+import { CardView, cardTable } from "../cards";
 import { text } from "../paint";
 import { CSS, FS_BODY, TAP, WESTERN } from "../theme";
 import { target } from "../probe";
 import { Button } from "../widgets";
 import { SheetScene } from "./sheet";
 
-/** 3♦ 3♠ 2♦ 2♠: the suit order inside the lowest rank, then the same inside the highest. */
+/** The lowest and highest suit of the 3s, then of the 2s (3♦ 3♠ 2♦ 2♠ in Hong Kong). */
 const ORDER_EXAMPLE = [0, 3, 48, 51];
 /** Four kings and a queen for a kicker. */
 const FIVE_EXAMPLE = [40, 41, 42, 43, 36];
@@ -44,7 +45,7 @@ export class HowToScene extends SheetScene {
     };
     para(h.intro);
     heading(h.orderTitle);
-    para(h.order);
+    para(h.order(suitOrder(cardTable())));
     cards(ORDER_EXAMPLE);
     heading(h.playTitle);
     para(h.play);

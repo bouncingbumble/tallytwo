@@ -43,8 +43,9 @@ export const CSS = {
   log: "#cfe6c9",
 } as const;
 
-export const SANS = 'ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-export const WESTERN = 'Rye, Georgia, "Times New Roman", serif';
+// Rye and the Latin fonts have no Chinese: those glyphs fall through to the CJK fonts named here
+export const SANS = 'ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC", "PingFang SC", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif';
+export const WESTERN = 'Rye, Georgia, "Times New Roman", "PingFang TC", "PingFang SC", "Noto Serif TC", "Noto Serif SC", "Noto Sans TC", "Noto Sans SC", serif';
 export const MONO = "ui-monospace, Menlo, Consolas, monospace";
 
 export const FS_MIN = 15;

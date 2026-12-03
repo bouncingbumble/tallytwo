@@ -10,6 +10,7 @@
  */
 import Phaser from "phaser";
 import type { Card } from "../engine/cards";
+import type { TableStyle } from "../engine/rules";
 import { ATLAS_COLS, atlasCell } from "../render/atlas";
 import { CARD_SIZES, FACE_PAD, type PaintedFrame, sheetImage } from "./cardSheet";
 import { CELL_H, CELL_W } from "../render/atlas";
@@ -19,9 +20,19 @@ import { CSS } from "./theme";
 export const ATLAS_KEY = "cards";
 export const BACK_KEY = "card_back";
 
-/** The atlas frame of card `v` (render/atlas.ts pins the cells). */
+/**
+ * The table whose suit faces the cards wear: the match's, else the settings' (main.ts keeps it
+ * current, before any scene hears of a new match).
+ */
+let table: TableStyle = "hk";
+export const setCardTable = (t: TableStyle): void => {
+  table = t;
+};
+export const cardTable = (): TableStyle => table;
+
+/** The atlas frame of card `v` at the current table (render/atlas.ts pins the cells). */
 export const frameOf = (v: Card): number => {
-  const { col, row } = atlasCell(v);
+  const { col, row } = atlasCell(v, table);
   return row * ATLAS_COLS + col;
 };
 
@@ -174,10 +185,10 @@ export class CardView extends Phaser.GameObjects.Container {
    * card pool (cardPool.ts) calls this when it hands a view out again.
    */
   reset(v: Card): this {
-    if (v !== this.value) {
-      this.value = v;
-      this.face.setFrame(`face-${frameOf(v)}`, false, false);
-    }
+    this.value = v;
+    // by frame, not value: the same card wears another suit at another table
+    const frame = `face-${frameOf(v)}`;
+    if (this.face.frame.name !== frame) this.face.setFrame(frame, false, false);
     this.setLook({ selected: false, dim: false, lit: false, lifted: false, recede: false, playable: false });
     return this.setScale(1).setAngle(0).setAlpha(1).setVisible(true);
   }
