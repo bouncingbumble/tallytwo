@@ -176,6 +176,11 @@ export class SettingsScene extends SheetScene {
     const lengths = MATCH_LENGTHS.map((n) => ({ value: n, label: t.roundsLabel(n), locked: !house && n !== MATCH_ROUNDS }));
     row(t.rounds, undefined, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, lengths, house ? rules().rounds : MATCH_ROUNDS, (v) => settings.setRules({ rounds: v }), offer));
 
+    heading(t.credits);
+    const credits = text(this, 0, y, t.creditLines.join("\n"), { size: FS_MIN, color: CSS.dust, wrap: w, lineHeight: 1.45 });
+    c.add(credits);
+    y += Math.round(credits.height) - 4;
+
     y += 14;
     const g = game.game;
     if (g === null) {

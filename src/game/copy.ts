@@ -228,6 +228,15 @@ const EN = {
     quit: "Quit game",
     back: "Back to table",
     done: "Done",
+    credits: "Credits",
+    /** One line per credit; titles and names stay as published. */
+    creditLines: [
+      "Music: “Wild West Music 1” by pegonthetrack, ELV Games",
+      "Pixel art: “Wild West Pixel Art Tileset” by Cute SCKR",
+      "Card sounds: “Cards Sounds – Volume II” by AD Sounds",
+      "Font: Rye by Nicole Fally (SIL Open Font License)",
+      "Built with Phaser (MIT License)",
+    ],
   },
   howto: {
     title: "How to play",
@@ -451,6 +460,14 @@ const ZH_HANT: Copy = {
     quit: "離開遊戲",
     back: "返回牌桌",
     done: "完成",
+    credits: "製作人員",
+    creditLines: [
+      "音樂：「Wild West Music 1」，pegonthetrack，ELV Games",
+      "像素美術：「Wild West Pixel Art Tileset」，Cute SCKR",
+      "牌聲音效：「Cards Sounds – Volume II」，AD Sounds",
+      "字型：Rye，Nicole Fally（SIL Open Font License）",
+      "以 Phaser 製作（MIT License）",
+    ],
   },
   howto: {
     title: "玩法",
@@ -668,6 +685,14 @@ const ZH_HANS: Copy = {
     quit: "退出游戏",
     back: "返回牌桌",
     done: "完成",
+    credits: "制作人员",
+    creditLines: [
+      "音乐：“Wild West Music 1”，pegonthetrack，ELV Games",
+      "像素美术：“Wild West Pixel Art Tileset”，Cute SCKR",
+      "牌声音效：“Cards Sounds – Volume II”，AD Sounds",
+      "字体：Rye，Nicole Fally（SIL Open Font License）",
+      "由 Phaser 制作（MIT License）",
+    ],
   },
   howto: {
     title: "玩法",

@@ -6,7 +6,7 @@ CJK), description 4000.
 
 ## Version 1.1
 
-- Marketing version **1.1**, build **4** (`ios/project.yml`; run `cd ios && xcodegen` after a change).
+- Marketing version **1.1**, build **5** (`ios/project.yml`; run `cd ios && xcodegen` after a change).
 - `npm run build:ios` before archiving: Xcode bundles whatever is in `dist/`.
 
 ### What's New (English)
