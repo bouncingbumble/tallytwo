@@ -107,7 +107,7 @@ export const portraitFor = (p: Player): PortraitKey | null => (p.kind === "ai" ?
 /** An AI seat's bark lines for a kind; [] for the human. */
 export const barkLinesFor = (g: GameState, seat: number, kind: BarkKind): readonly string[] => {
   const p = g.players[seat];
-  return p && p.kind === "ai" ? getPersonality(p.personality).barks[kind] : [];
+  return p && p.kind === "ai" ? COPY.barks[getPersonality(p.personality).key][kind] : [];
 };
 
 /** One seat's most recent play in the current trick, by history index. */

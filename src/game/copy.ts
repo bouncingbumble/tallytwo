@@ -3,6 +3,7 @@
  * Chinese for Hong Kong and Taiwan, and Simplified Chinese. COPY is picked once at load from the
  * device's languages (game/locale.ts); `?lang=zh-Hant` forces one.
  */
+import { PERSONALITIES } from "../ai/personalities";
 import { deviceLang } from "./locale";
 
 const sign = (n: number): string => (n > 0 ? "+" : "");
@@ -22,6 +23,12 @@ const EN = {
   },
   /** Finishing places at the table, 1st to 4th. */
   places: ["1st", "2nd", "3rd", "4th"],
+  /** What each regular says in a speech bubble (ai/personalities.ts holds the English). */
+  barks: {
+    marshal: PERSONALITIES.marshal.barks,
+    outlaw: PERSONALITIES.outlaw.barks,
+    gambler: PERSONALITIES.gambler.barks,
+  },
   /** The full game unlock's sheet (phaser/scenes/Unlock.ts) and where it is offered. */
   unlock: {
     title: "Full game",
@@ -269,6 +276,11 @@ const ZH_HANT: Copy = {
     installIOS: "輕點「分享」（或 ··· › 分享），再選「加入主畫面」",
   },
   places: ZH_PLACES,
+  barks: {
+    marshal: { play: ["穩住。", "這手夠了。", "小心點。"], pass: ["我等等。", "不值得。"], win: ["正義得伸。"] },
+    outlaw: { play: ["吃我一招。", "太慢了。", "讓開！"], pass: ["嘧。", "算了。"], win: ["早說了吧。"] },
+    gambler: { play: ["手氣不錯。", "看看再說。", "要不要認輸？"], pass: ["嗯……", "這輪我不跟。"], win: ["莊家總是贏。"] },
+  },
   unlock: {
     title: "完整版",
     button: "解鎖完整版",
@@ -481,6 +493,11 @@ const ZH_HANS: Copy = {
     installIOS: "轻点“分享”（或 ··· › 分享），再选“添加到主屏幕”",
   },
   places: ZH_PLACES,
+  barks: {
+    marshal: { play: ["稳住。", "这手够了。", "小心点。"], pass: ["我等等。", "不值得。"], win: ["正义得伸。"] },
+    outlaw: { play: ["吃我一招。", "太慢了。", "让开！"], pass: ["嘧。", "算了。"], win: ["早说了吧。"] },
+    gambler: { play: ["手气不错。", "看看再说。", "要不要认输？"], pass: ["嗯……", "这轮我不跟。"], win: ["庄家总是赢。"] },
+  },
   unlock: {
     title: "完整版",
     button: "解锁完整版",
