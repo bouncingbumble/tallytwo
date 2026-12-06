@@ -9,11 +9,14 @@ import type { AssetName } from "../../assets/names";
 import { CELL_H, CELL_W } from "../../render/atlas";
 import { ATLAS_KEY, BACK_KEY, cardFrames } from "../cards";
 import { SHEET_KEY, buildCardSheet } from "../cardSheet";
+import { festiveBack } from "../festive";
 import { C } from "../theme";
 import { BaseScene } from "./base";
 
 /** The art files are 3x the art's pixels (docs/ASSETS.md). */
 export const ART_SCALE = 3;
+
+const FESTIVE_BACK_KEY = "card_back_lny";
 
 /** Every image asset except the atlas and the back, by manifest name. */
 export const IMAGE_NAMES = (Object.keys(MANIFEST) as AssetName[]).filter((n) => !n.startsWith("sfx_") && !n.startsWith("music_") && n !== "cards_atlas" && n !== "card_back");
@@ -39,9 +42,12 @@ export class BootScene extends BaseScene {
   async create(): Promise<void> {
     // the card sheet (cardSheet.ts); once built, the raw atlas and back are not drawn from again,
     // so their GPU copies go (~23 MB at 3744x1536)
-    if (buildCardSheet(this, ATLAS_KEY, BACK_KEY, cardFrames())) {
+    // over Lunar New Year (game/season.ts) the red-and-gold back stands in for the file's
+    const back = this.app.festive && this.textures.addCanvas(FESTIVE_BACK_KEY, festiveBack()) ? FESTIVE_BACK_KEY : BACK_KEY;
+    if (buildCardSheet(this, ATLAS_KEY, back, cardFrames())) {
       this.textures.remove(ATLAS_KEY);
       this.textures.remove(BACK_KEY);
+      if (this.textures.exists(FESTIVE_BACK_KEY)) this.textures.remove(FESTIVE_BACK_KEY);
     }
     try {
       await Promise.all([document.fonts.load('26px "Rye"'), document.fonts.load('15px "Rye"')]);

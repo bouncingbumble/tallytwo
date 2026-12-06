@@ -15,6 +15,7 @@
  * `createBridge(win)` exists so bridge.test.ts can drive the whole thing with a fake window
  * under node; the app only ever uses the `bridge` singleton below.
  */
+import type { Milestones } from "../game/milestones";
 import type { ShellPort } from "../game/store";
 import { type InboundPayloads, type InboundType, type Insets, type OutboundMessage, type OutboundPayloads, type OutboundType, type ReplyOf, type RequestType, decode, encode, envelope, isRequestType, replyId } from "./bridgeProtocol";
 
@@ -144,3 +145,10 @@ export const bridgeShell: ShellPort = {
   score: (round, totals) => bridge.send("score", { round, totals }),
   matchOver: (winner, totals) => bridge.send("matchOver", { winner, totals }),
 };
+
+/** Game Center and the rating prompt (game/milestones.ts); a no-op with no host. */
+export function sendMilestones(m: Milestones): void {
+  for (const id of m.achievements) bridge.send("achievement", { id });
+  if (m.leaderboard) bridge.send("leaderboard", m.leaderboard);
+  if (m.review) bridge.send("review", {});
+}

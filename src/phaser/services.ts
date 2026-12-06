@@ -21,6 +21,8 @@ export interface Services {
   dailyRequest: Value<{ day: string; practice: boolean } | null>;
   /** A fixed ?seed= replays the same deal every time; without one, each deal draws a fresh seed. */
   seed: number | undefined;
+  /** Lunar New Year (game/season.ts) on the day the app opened, or ?season=lny. */
+  festive: boolean;
   /** A render-time error (not an engine throw: those are the store's crash report). */
   fault: Value<Error | null>;
   /** A newer build is installed and waiting (platform/offline.ts); apply() hands over and reloads. */

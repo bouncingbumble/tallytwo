@@ -11,15 +11,17 @@ import Phaser from "phaser";
 import { directAudio } from "./audio/director";
 import { WebAudio } from "./audio/WebAudio";
 import { Value } from "./game/observable";
-import { type Sheet, seatName } from "./game/selectors";
+import { HUMAN, type Sheet, seatName } from "./game/selectors";
+import { dailyMilestones, matchMilestones } from "./game/milestones";
 import { LANG } from "./game/copy";
 import { deviceTable } from "./game/locale";
 import { DailyStore } from "./game/dailyStore";
 import { keepMatch } from "./game/matchSave";
-import { GameStore } from "./game/store";
+import { lunarNewYear } from "./game/season";
+import { GameStore, type ShellPort } from "./game/store";
 import { allowedDifficulty, allowedRules } from "./game/unlock";
 import { UnlockStore } from "./game/unlockStore";
-import { bridge, bridgeShell } from "./platform/bridge";
+import { bridge, bridgeShell, sendMilestones } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
 import { frameClock } from "./platform/clock";
 import { workerThink } from "./platform/think";
@@ -82,7 +84,15 @@ function boot(): void {
   const pick = () => ({ gameSpeed: settings.opts.gameSpeed, difficulty: allowedDifficulty(settings.opts.difficulty, unlock.unlocked) });
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
-  const game = new GameStore({ audio, clock, shell: bridgeShell, opts: pick(), think: workerThink() });
+  // a regular match's end also goes to Game Center and may ask for a rating (game/milestones.ts)
+  const shell: ShellPort = {
+    ...bridgeShell,
+    matchOver(winner, totals) {
+      bridgeShell.matchOver(winner, totals);
+      if (!game.state.daily) sendMilestones(matchMilestones(winner === HUMAN, pick().difficulty));
+    },
+  };
+  const game = new GameStore({ audio, clock, shell, opts: pick(), think: workerThink() });
   // the cards wear the match's suits, else the settings' (subscribed before any scene, so a new
   // match's cards are drawn with its suits)
   const syncTable = () => setCardTable(game.view.game?.rules.table ?? settings.rules.table);
@@ -99,16 +109,21 @@ function boot(): void {
   void settings.hydrate();
   // the daily challenge's results on this device, recorded as a daily is played
   const daily = new DailyStore(storage);
-  daily.follow(game);
+  daily.follow(game, (r) => sendMilestones(dailyMilestones(r, daily.stats())));
   void daily.hydrate();
   // a match closed mid-game comes back at the next launch (game/matchSave.ts)
   void keepMatch(game, storage);
   bindMotion(() => settings.opts.motion); // Settings › Motion, read live by every tween (phaser/motion.ts)
   const sheet = new Value<Sheet>("none");
   const fault = new Value<Error | null>(null);
-  provide({ game, settings, daily, unlock, sheet, dailyRequest: new Value<{ day: string; practice: boolean } | null>(null), seed: readSeed(), fault, update: updates, install });
+  const festive = lunarNewYear(daily.today) || new URLSearchParams(location.search).get("season") === "lny";
+  provide({ game, settings, daily, unlock, sheet, dailyRequest: new Value<{ day: string; practice: boolean } | null>(null), seed: readSeed(), festive, fault, update: updates, install });
   registerOffline(bridge.host); // a production build caches itself for offline play (platform/offline.ts)
   watchInstall(bridge.host); // the Title's "add to Home Screen" line
+  // a deep link (an App Store In-App Event): tallytwo://daily opens the daily sheet from the title; anything else just opens the app
+  bridge.on("open", ({ path }) => {
+    if (path === "daily" && !game.game) sheet.set("daily");
+  });
   directAudio(game, settings, sheet);
 
   // iOS interruptions (a call, Siri, the lock screen) leave the AudioContext not running; the

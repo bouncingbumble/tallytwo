@@ -20,6 +20,8 @@ const EN = {
     update: "New version ready · tap to update",
     install: "Play offline · add to Home Screen",
     installIOS: "Tap Share (or ··· › Share), then “Add to Home Screen”",
+    /** Under the name from Lunar New Year to the Lantern Festival (game/season.ts). */
+    lunarNewYear: "Happy Lunar New Year!",
   },
   /** Finishing places at the table, 1st to 4th. */
   places: ["1st", "2nd", "3rd", "4th"],
@@ -283,6 +285,7 @@ const ZH_HANT: Copy = {
     update: "新版本已就緒 · 輕點更新",
     install: "離線遊玩 · 加入主畫面",
     installIOS: "輕點「分享」（或 ··· › 分享），再選「加入主畫面」",
+    lunarNewYear: "新年快樂！",
   },
   places: ZH_PLACES,
   barks: {
@@ -508,6 +511,7 @@ const ZH_HANS: Copy = {
     update: "新版本已就绪 · 轻点更新",
     install: "离线游玩 · 添加到主屏幕",
     installIOS: "轻点“分享”（或 ··· › 分享），再选“添加到主屏幕”",
+    lunarNewYear: "新年快乐！",
   },
   places: ZH_PLACES,
   barks: {

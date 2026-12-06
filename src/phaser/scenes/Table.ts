@@ -21,6 +21,7 @@ import { env } from "../../platform/env";
 import { type TableLayout, clearFor, tableLayout } from "../../render/tableLayout";
 import { CardView } from "../cards";
 import { flipFrom } from "../fx";
+import { paintFu } from "../festive";
 import { ANNOUNCE_ANIM_MS, ms } from "../motion";
 import { artPattern, insetStroke, paintStrict, painted, roundRect, text } from "../paint";
 import { C, CSS, FS_BODY, WESTERN } from "../theme";
@@ -62,7 +63,7 @@ function stadium(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
  * The table top: a shadow on the wood, a padded leather rail, and inside it the felt tile under
  * a lamp-lit vignette with a soft dark edge.
  */
-function paintTable(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, w: number, h: number): void {
+function paintTable(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, w: number, h: number, festive: boolean): void {
   // the rail, casting its shadow on the floor boards
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
@@ -112,6 +113,13 @@ function paintTable(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, w: numbe
   ctx.fillStyle = lamp;
   ctx.fillRect(-1, -1, 2, 2);
   ctx.restore();
+  if (festive) {
+    // Lunar New Year: a 福 printed faintly into the felt under the trick
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    paintFu(ctx, fx + fw / 2, fy + fh * 0.5, Math.min(90, fh * 0.45), true);
+    ctx.restore();
+  }
   // a soft dark edge under the rail
   ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
   ctx.shadowBlur = 18;
@@ -196,7 +204,8 @@ export class TableScene extends BaseScene {
       ctx.fillRect(0, 0, w, h);
     });
     // the table: an oval of felt in a padded leather rail, on the wood (paintTable)
-    painted(this, "felt", t.felt.x, t.felt.y, t.felt.w, t.felt.h, (ctx, w, h) => paintTable(this, ctx, w, h));
+    const festive = this.app.festive;
+    painted(this, festive ? "felt-lny" : "felt", t.felt.x, t.felt.y, t.felt.w, t.felt.h, (ctx, w, h) => paintTable(this, ctx, w, h, festive));
 
     const { game, sheet } = this.app;
     if (!this.#prewarm) {
@@ -213,7 +222,7 @@ export class TableScene extends BaseScene {
       (seat) => (seat === HUMAN ? this.#glowHand() : this.#seats.find((s) => s.seat === seat)?.wonTrick()),
     );
 
-    drawSaloon(this, { ...t.handRow, x: t.handRow.x - bleed, w: t.handRow.w + 2 * bleed });
+    drawSaloon(this, { ...t.handRow, x: t.handRow.x - bleed, w: t.handRow.w + 2 * bleed }, festive);
     // the your-turn glow along the top of the hand row, under the cards; dark until a turn arrives
     this.#turnGlow = painted(this, "turn-glow", t.handRow.x - bleed, t.handRow.y - TURN_GLOW_H, t.handRow.w + 2 * bleed, TURN_GLOW_H, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);

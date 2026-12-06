@@ -1,3 +1,4 @@
+import StoreKit
 import UIKit
 import WebKit
 
@@ -10,6 +11,10 @@ let woodColor = UIColor(red: 0x24 / 255, green: 0x14 / 255, blue: 0x08 / 255, al
 
 final class GameViewController: UIViewController, WKScriptMessageHandler {
   private var webView: WKWebView!
+  private var signedIn = false
+  /** The page has said `ready`; until then a deep link waits in `pendingOpen`. */
+  private var pageReady = false
+  private var pendingOpen: String?
 
   override func loadView() {
     let config = WKWebViewConfiguration()
@@ -53,9 +58,32 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
     webView.load(URLRequest(url: gameURL))
   }
 
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    // once, with a window to present Game Center's sign-in sheet from
+    guard !signedIn else { return }
+    signedIn = true
+    GameCenter.authenticate(presenter: self)
+  }
+
   override func viewSafeAreaInsetsDidChange() {
     super.viewSafeAreaInsetsDidChange()
     sendInsets()
+  }
+
+  /// A deep link: tallytwo://daily sends `open` with path "daily" (docs/SHELL.md), once the page is ready.
+  func open(_ url: URL) {
+    guard url.scheme == "tallytwo" else { return }
+    let path = (url.host ?? "").lowercased()
+    if pageReady { send("open", ["path": path]) } else { pendingOpen = path }
+  }
+
+  /// The page is ready: deliver a deep link that arrived before it.
+  private func flushOpen() {
+    pageReady = true
+    guard let path = pendingOpen else { return }
+    pendingOpen = nil
+    send("open", ["path": path])
   }
 
   @objc private func pause() { send("pause") }
@@ -81,6 +109,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
     case "ready":
       sendInsets()
       if UIApplication.shared.applicationState != .active { pause() }
+      flushOpen()
     case "settings:get":
       let key = payload["key"] as? String ?? "tallytwo.settings"
       send("settings", ["id": id, "json": UserDefaults.standard.string(forKey: key) as Any])
@@ -110,8 +139,24 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         await Store.restore()
         send("purchase", ["id": id, "owned": await Store.owned()])
       }
+    case "share":
+      guard let text = payload["text"] as? String else { break }
+      let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+      sheet.popoverPresentationController?.sourceView = view  // an iPad, in iPhone compatibility mode
+      present(sheet, animated: true)
+    case "review":
+      // after the poster's fanfare; Apple decides whether the prompt actually shows
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        if let scene = self?.view.window?.windowScene { AppStore.requestReview(in: scene) }
+      }
+    case "leaderboard":
+      if let id = payload["id"] as? String, let score = payload["score"] as? Int {
+        GameCenter.submit(score: score, leaderboard: id)
+      }
+    case "achievement":
+      if let id = payload["id"] as? String { GameCenter.complete(achievement: id) }
     default:
-      break  // score, matchOver: Game Center later
+      break  // score, matchOver
     }
   }
 

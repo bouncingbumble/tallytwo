@@ -23,6 +23,7 @@ import { allowedRules } from "../../game/unlock";
 import { DOORS_FRAMES_MS, DOORS_MS, EASE, MOTION, TITLE, TRANSITION } from "../../game/timing";
 import { WIDE_W } from "../../platform/env";
 import { art, standing } from "../art";
+import { LANTERN_H, LANTERN_W, paintGarland, paintLantern } from "../festive";
 import type { FxHandle } from "../fx";
 import { ms, reducedMotion } from "../motion";
 import { painted, text } from "../paint";
@@ -173,6 +174,7 @@ export class TitleScene extends BaseScene {
     // the menu hangs on the wall, its last button clear of the floorboards
     const my = H - FLOOR_H - 8 - menuH;
     art(this, mx + Math.floor((menuW - 86) / 2), my, "painting");
+    if (this.app.festive) this.#lunarNewYear(sx, sy, mx, my, menuW);
     const by = my + 94 + 14;
     const menu = this.add.container(0, 0);
     const { game, settings, sheet, daily, dailyRequest, unlock } = this.app;
@@ -342,6 +344,22 @@ export class TitleScene extends BaseScene {
       this.#breath = null;
       if (!this.#dealing) arm();
     });
+  }
+
+  /** Lunar New Year (game/season.ts): a lantern garland, red lanterns either side of the name, a greeting over the painting. */
+  #lunarNewYear(sx: number, sy: number, mx: number, my: number, menuW: number): void {
+    // the garland across the top, leaving out the lanterns over the big ones, the greeting and the sconces
+    const big = [sx - 14, sx + SCENE_W - LANTERN_W + 14].map((x) => x + LANTERN_W / 2).concat(mx + menuW / 2);
+    painted(this, "garland", 0, 0, this.W, 40, (ctx, w) => paintGarland(ctx, w, 2, 96, 0.5, (x) => big.some((b) => Math.abs(x - b) < 40) || x < 70 || x > w - 70));
+    const drop = Math.max(LANTERN_H + 8, sy - 50);
+    for (const x of [sx - 14, sx + SCENE_W - LANTERN_W + 14]) {
+      painted(this, "lantern", x, 0, LANTERN_W, drop, (ctx, w, h) => {
+        ctx.fillStyle = "#3a2412"; // the cord
+        ctx.fillRect(w / 2 - 1, 0, 2, h - LANTERN_H + 2);
+        paintLantern(ctx, 0, h - LANTERN_H);
+      });
+    }
+    text(this, mx + menuW / 2, my - 6, COPY.title.lunarNewYear, { size: FS_BODY, color: CSS.amber, align: "center" }).setOrigin(0.5, 1);
   }
 
   /** Stop every idle motion (a deal). */

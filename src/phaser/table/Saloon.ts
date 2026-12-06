@@ -10,6 +10,7 @@ import type Phaser from "phaser";
 import type { AssetName } from "../../assets/names";
 import type { Rect } from "../../render/tableLayout";
 import { ART_SIZE } from "../art";
+import { paintGarland } from "../festive";
 import { drawArt, insetStroke, painted, roundRect } from "../paint";
 import { lampGlow, saloonWall } from "../walls";
 
@@ -45,13 +46,13 @@ const PROPS: readonly [AssetName, number, number | "floor" | { b: number }, numb
   ["fireplace", 800, { b: -4 }],
 ];
 
-export function drawSaloon(scene: Phaser.Scene, r: Rect): void {
+export function drawSaloon(scene: Phaser.Scene, r: Rect, festive = false): void {
   // ONE painted texture: the wall and floor, every prop (baked in sharp, drawArt), and the rim.
   // As a background, ~15 prop Images and a rim it would be up to 17 draw calls a frame where
   // Phaser batches one texture per draw (iOS, Android), for a strip that never changes. It is cached
   // by size like every painted texture, so the title's table prewarm paints it before the deal.
   const left = Math.floor((r.w - ROOM_W) / 2);
-  painted(scene, "saloon-baked", r.x, r.y, r.w, r.h, (ctx, w, h) => {
+  painted(scene, festive ? "saloon-baked-lny" : "saloon-baked", r.x, r.y, r.w, r.h, (ctx, w, h) => {
     ctx.save();
     roundRect(ctx, 0, 0, w, h, 6);
     ctx.clip();
@@ -78,6 +79,8 @@ export function drawSaloon(scene: Phaser.Scene, r: Rect): void {
       const crop = cutL ? { x: cutL * ART_TEXELS, y: 0, w: pw * ART_TEXELS, h: ph * ART_TEXELS } : undefined;
       drawArt(scene, ctx, name, x, y, pw, ph, crop);
     }
+    // Lunar New Year: a garland of small lanterns along the top of the wall
+    if (festive) paintGarland(ctx, w, 1, 64, 0.4);
     ctx.restore();
     insetStroke(ctx, w, h, 6, 2, "#120a04");
   });

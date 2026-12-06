@@ -66,16 +66,22 @@ export class DailyStore extends Observable {
     this.emit();
   }
 
-  /** Follow the game: every change to a daily match is recorded under its day. Returns the unsubscribe. */
-  follow(game: GameStore): () => void {
+  /**
+   * Follow the game: every change to a daily match is recorded under its day. `onFinish` hears
+   * each real (not practice) day the moment its last round is recorded. Returns the unsubscribe.
+   */
+  follow(game: GameStore, onFinish?: (r: DailyResult) => void): () => void {
     return game.subscribe(() => {
       const { daily, practice, game: g } = game.state;
       if (!daily) return;
-      const next = recordDaily(this.#book, daily, g, practice);
-      if (next === this.#book) return;
+      const before = this.#book;
+      const next = recordDaily(before, daily, g, practice);
+      if (next === before) return;
       this.#book = next;
       this.#storage.set(DAILY_KEY, serializeBook(next)).catch(() => {});
       this.emit();
+      const finished = next.results[daily];
+      if (!practice && finished?.done && !before.results[daily]?.done) onFinish?.(finished);
     });
   }
 }

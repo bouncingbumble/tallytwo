@@ -29,6 +29,14 @@ export interface OutboundPayloads {
   /** The last round has been scored; `winner` is a seat index. */
   matchOver: { winner: number; totals: number[] };
   haptic: { kind: HapticKind };
+  /** Show the native share sheet with this text (a finished daily challenge). */
+  share: { text: string };
+  /** A good moment to ask for an App Store rating; the host decides whether to show it. */
+  review: Record<string, never>;
+  /** Submit a score to a Game Center leaderboard. */
+  leaderboard: { id: string; score: number };
+  /** Report a Game Center achievement as complete. */
+  achievement: { id: string };
   /** Request: the host answers with `settings { id, json }`. `key` names the blob; absent means the settings. */
   "settings:get": { key?: string };
   /** Request: persist this blob under `key` (absent: the settings); the host acknowledges with `settings { id, json }`. */
@@ -66,6 +74,8 @@ export interface InboundPayloads {
   purchase: PurchaseReply;
   /** Safe-area insets in CSS px, forwarded by a native host (the web view cannot see them). */
   insets: Insets;
+  /** A deep link opened the app (tallytwo://daily): its host part, lowercase. */
+  open: { path: string };
 }
 
 export type OutboundType = keyof OutboundPayloads;
@@ -86,8 +96,8 @@ export type OutboundMessage = { [K in OutboundType]: Envelope<K, OutboundPayload
 export type InboundMessage = { [K in InboundType]: Envelope<K, InboundPayloads[K]> }[InboundType];
 
 export const REQUEST_TYPES: ReadonlySet<string> = new Set<RequestType>(["settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"]);
-const OUTBOUND_TYPES: ReadonlySet<string> = new Set<string>(["ready", "score", "matchOver", "haptic", ...REQUEST_TYPES]);
-const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "purchase", "insets"]);
+const OUTBOUND_TYPES: ReadonlySet<string> = new Set<string>(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", ...REQUEST_TYPES]);
+const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "purchase", "insets", "open"]);
 
 export const isOutboundType = (t: unknown): t is OutboundType => typeof t === "string" && OUTBOUND_TYPES.has(t);
 export const isInboundType = (t: unknown): t is InboundType => typeof t === "string" && INBOUND_TYPES.has(t);
@@ -134,6 +144,8 @@ function validatePayload<K extends InboundType>(type: K, payload: unknown, id: u
       if (!isFiniteNumber(top) || !isFiniteNumber(right) || !isFiniteNumber(bottom) || !isFiniteNumber(left)) return null;
       return { top: Math.max(0, top), right: Math.max(0, right), bottom: Math.max(0, bottom), left: Math.max(0, left) } as InboundPayloads[K];
     }
+    case "open":
+      return typeof p.path === "string" && /^[a-z0-9-]{0,32}$/.test(p.path) ? ({ path: p.path } as InboundPayloads[K]) : null;
     default:
       return null;
   }

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { deal } from "../engine/reducer";
 import { DEFAULT_RULES } from "../engine/rules";
 import type { GameState } from "../engine/state";
-import { DAILY_ROUNDS, EMPTY_BOOK, archiveDays, shareText, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recentBook, recordDaily, serializeBook } from "./daily";
+import { APP_STORE_URL, DAILY_ROUNDS, EMPTY_BOOK, archiveDays, dailyNumber, shareText, bestDays, dailySeed, dailyStats, dayBefore, dayOf, parseBook, placeOf, recentBook, recordDaily, serializeBook } from "./daily";
 
 test("dayOf / dayBefore: the local calendar day, across month and year ends", () => {
   expect(dayOf(new Date(2026, 10, 29, 23, 59).getTime())).toBe("2026-11-29");
@@ -99,9 +99,15 @@ test("archiveDays / recentBook: the 30 days before today, and the record cut to 
 
 test("shareText: a bar a round, then the place and the score, as plain emoji text", () => {
   const r = { day: "2026-11-30", rounds: 3, total: 28, place: 1, done: true, scores: [12, -2, 18] };
-  expect(shareText(r)).toBe(["🤠 Tally Two Daily", "", "🟩🟩🟩🟩 +12", "🟥 −2", "🟩🟩🟩🟩🟩🟩 +18", "", "🥇 1st  💰 +28"].join("\n"));
+  expect(shareText({ ...r, day: "2026-12-12" })).toBe(["🤠 Tally Two Daily #12", "", "🟩🟩🟩🟩 +12", "🟥 −2", "🟩🟩🟩🟩🟩🟩 +18", "", "🥇 1st  💰 +28", "", APP_STORE_URL].join("\n"));
   // a losing day: a long red bar, capped at eight squares, and the cactus for last
   const bad = shareText({ ...r, total: -40, place: 4, scores: [-39, 0, -1] });
   expect(bad).toContain("🟥🟥🟥🟥🟥🟥🟥🟥 −39");
-  expect(bad.endsWith("🌵 4th  💰 −40")).toBe(true);
+  expect(bad).toContain("🌵 4th  💰 −40\n");
+});
+
+test("dailyNumber: counted from 2026-12-01, across month and year ends", () => {
+  expect(dailyNumber("2026-12-01")).toBe(1);
+  expect(dailyNumber("2027-01-01")).toBe(32);
+  expect(dailyNumber("2027-03-01")).toBe(91);
 });

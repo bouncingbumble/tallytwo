@@ -44,6 +44,14 @@ test("decode: a settings reply carries the request id and a string or null json"
   expect(decode({ tally: 1, type: "settings", payload: { id: "1", json: "x" } })).toBeNull();
 });
 
+test("decode: open carries a short lowercase deep-link path", () => {
+  expect(decode({ tally: 1, type: "open", payload: { path: "daily" } })).toEqual({ tally: 1, type: "open", payload: { path: "daily" } });
+  expect(decode({ tally: 1, type: "open", payload: { path: "" } })).toEqual({ tally: 1, type: "open", payload: { path: "" } });
+  expect(decode({ tally: 1, type: "open", payload: { path: "Daily" } })).toBeNull();
+  expect(decode({ tally: 1, type: "open", payload: { path: "<script>" } })).toBeNull();
+  expect(decode({ tally: 1, type: "open", payload: {} })).toBeNull();
+});
+
 test("decode: insets need four finite numbers; negatives clamp to 0", () => {
   expect(decode({ tally: 1, type: "insets", payload: { top: 0, right: 44, bottom: -3, left: 44 } })).toEqual({ tally: 1, type: "insets", payload: { top: 0, right: 44, bottom: 0, left: 44 } });
   expect(decode({ tally: 1, type: "insets", payload: { top: 0, right: 44, left: 44 } })).toBeNull();
@@ -85,7 +93,7 @@ test("replyId: a settings or purchase reply answers its request; events answer n
 });
 
 test("the type guards know exactly the documented sets", () => {
-  expect(["ready", "score", "matchOver", "haptic", "settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isOutboundType)).toBe(true);
+  expect(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", "settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isOutboundType)).toBe(true);
   expect(["pause", "resume", "settings", "purchase", "insets"].every(isInboundType)).toBe(true);
   expect(isOutboundType("pause")).toBe(false);
   expect(isInboundType("ready")).toBe(false);

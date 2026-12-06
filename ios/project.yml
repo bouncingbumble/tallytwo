@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "9"
 targets:
   TallyTwo:
     type: application
@@ -28,6 +28,23 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
+        # the Release step below edits the built Info.plist in place
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    entitlements:
+      path: TallyTwo/TallyTwo.entitlements
+      properties:
+        com.apple.developer.game-center: true
+    postBuildScripts:
+      - name: Strip dev-only Info.plist keys (Release)
+        basedOnDependencyAnalysis: false
+        script: |
+          # the LAN dev server keys are for Debug builds only
+          if [ "$CONFIGURATION" = "Release" ]; then
+            plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+            for key in NSAppTransportSecurity NSLocalNetworkUsageDescription; do
+              /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" || true
+            done
+          fi
     info:
       path: TallyTwo/Info.plist
       properties:
@@ -38,6 +55,11 @@ targets:
           - en
           - zh-Hant
           - zh-Hans
+        # tallytwo://daily and friends: the In-App Events' deep links
+        CFBundleURLTypes:
+          - CFBundleURLName: com.bouncingbumble.tallytwo
+            CFBundleURLSchemes:
+              - tallytwo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -50,7 +72,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
-        # lets the app load the Vite dev server over http on the LAN
+        # lets the app load the Vite dev server over http on the LAN;
+        # Debug only (stripped from Release above)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: >-

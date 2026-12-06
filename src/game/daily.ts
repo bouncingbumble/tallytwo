@@ -194,26 +194,37 @@ const BAR_MAX = 8;
 
 const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
+/** Where a shared result sends people (docs/LAUNCH_PLAN.md). */
+export const APP_STORE_URL = "https://apps.apple.com/app/id6841256211";
+
+/** The challenge's number, counted like Wordle's: 2026-12-01 is #1. */
+export function dailyNumber(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 1)) / 86_400_000) + 1;
+}
+
 /**
  * A finished daily as text to paste into a message: one bar a round (green squares for a round
  * won, red for a round lost, longer for more points), then the place and the score. Emoji and
- * plain text only, so it reads the same in any messaging app:
+ * plain text only, so it reads the same in any messaging app, and the link to the app:
  *
- *     🤠 Tally Two Daily
+ *     🤠 Tally Two Daily #12
  *
  *     🟩🟩🟩🟩 +12
  *     🟥 −2
  *     🟩🟩🟩🟩🟩🟩 +18
  *
  *     🥇 1st  💰 +46
+ *
+ *     https://apps.apple.com/app/id6841256211
  */
 export function shareText(r: DailyResult): string {
-  const lines = [COPY.share.header, ""];
+  const lines = [`${COPY.share.header} #${dailyNumber(r.day)}`, ""];
   for (const s of r.scores) {
     const n = Math.max(1, Math.min(BAR_MAX, Math.ceil(Math.abs(s) / BAR_STEP)));
     lines.push(`${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
   }
   const place = r.place ? `${MEDALS[r.place - 1]} ${COPY.places[r.place - 1]}  ` : "";
-  lines.push("", `${place}💰 ${signedNum(r.total)}`);
+  lines.push("", `${place}💰 ${signedNum(r.total)}`, "", APP_STORE_URL);
   return lines.join("\n");
 }
