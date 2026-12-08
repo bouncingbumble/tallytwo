@@ -17,6 +17,7 @@ import { COPY } from "./copy";
 import { aiRngFor } from "./seeds";
 import {
   HUMAN,
+  backAction,
   barkLinesFor,
   canPass,
   canToggle,
@@ -428,3 +429,10 @@ for (const straightWrap of [false, true]) {
     expect(gameLog(g).leader).toBe(r2.leader); // the log's leader is who led the round, not the current trick
   });
 }
+
+test("backAction: a sheet closes first; at a table back opens Settings; on the title it leaves", () => {
+  expect(backAction("archive", false)).toBe("close");
+  expect(backAction("settings", true)).toBe("close");
+  expect(backAction("none", true)).toBe("settings");
+  expect(backAction("none", false)).toBe("exit");
+});

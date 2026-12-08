@@ -1,6 +1,6 @@
 /**
- * Share today's daily challenge: the result as emoji text with the App Store link (game/daily.ts
- * shareText). The iPhone app shows its native share sheet; a browser with the Web Share API shows
+ * Share today's daily challenge: the result as emoji text with the store link (game/daily.ts
+ * shareText). The iPhone and Android apps show their native share sheet; a browser with the Web Share API shows
  * its own; anything else copies the text and the button says Copied! (or that the copy failed).
  */
 import type Phaser from "phaser";
@@ -16,7 +16,7 @@ export function shareToday(scene: Phaser.Scene, button: Button, label: string): 
   const mine = daily.todays;
   if (!mine?.done) return;
   const text = shareText(mine);
-  if (bridge.host === "ios") {
+  if (bridge.host === "ios" || bridge.host === "android") {
     bridge.send("share", { text });
     return;
   }

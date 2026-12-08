@@ -194,8 +194,8 @@ const BAR_MAX = 8;
 
 const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-/** Where a shared result sends people (docs/LAUNCH_PLAN.md). */
-export const APP_STORE_URL = "https://apps.apple.com/app/id6841256211";
+/** Where a shared result sends people: public/get.html picks the App Store, Google Play or the web game for whoever taps it. */
+export const STORE_URL = "https://bouncingbumble.github.io/tallytwo/get";
 
 /** The challenge's number, counted like Wordle's: 2026-12-01 is #1. */
 export function dailyNumber(day: string): number {
@@ -216,7 +216,7 @@ export function dailyNumber(day: string): number {
  *
  *     🥇 1st  💰 +46
  *
- *     https://apps.apple.com/app/id6841256211
+ *     https://bouncingbumble.github.io/tallytwo/get
  */
 export function shareText(r: DailyResult): string {
   const lines = [`${COPY.share.header} #${dailyNumber(r.day)}`, ""];
@@ -225,6 +225,6 @@ export function shareText(r: DailyResult): string {
     lines.push(`${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
   }
   const place = r.place ? `${MEDALS[r.place - 1]} ${COPY.places[r.place - 1]}  ` : "";
-  lines.push("", `${place}💰 ${signedNum(r.total)}`, "", APP_STORE_URL);
+  lines.push("", `${place}💰 ${signedNum(r.total)}`, "", STORE_URL);
   return lines.join("\n");
 }

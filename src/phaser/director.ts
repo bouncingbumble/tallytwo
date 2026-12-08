@@ -14,11 +14,14 @@
  * were.
  */
 import Phaser from "phaser";
+import { type Sheet, backAction } from "../game/selectors";
 import { TRANSITION } from "../game/timing";
+import { bridge } from "../platform/bridge";
 import { env } from "../platform/env";
 import { glLost } from "./contextLoss";
 import { ms } from "./motion";
 import type { BaseScene, SceneData } from "./scenes/base";
+import type { SheetScene } from "./scenes/sheet";
 import { ART_KEYS } from "./scenes/Boot";
 import { services } from "./services";
 import { C } from "./theme";
@@ -150,5 +153,16 @@ export function direct(game: Phaser.Game): void {
   });
   env.insets.subscribe(resize);
   env.notch.subscribe(resize);
+  // Android's back button (selectors.ts backAction): the open sheet closes itself, so it returns where it should
+  bridge.on("back", () => {
+    const sheet = app.sheet.get();
+    const action = backAction(sheet, app.game.view.game !== null);
+    const scenes: Record<Sheet, Key | null> = { none: null, settings: "Settings", howto: "HowTo", daily: "Daily", archive: "Archive", unlock: "Unlock" };
+    const scene = scenes[sheet];
+    if (action === "close" && scene && running(scene)) (mgr.getScene(scene) as SheetScene).close();
+    else if (action === "close") app.sheet.set("none");
+    else if (action === "settings") app.sheet.set("settings");
+    else bridge.send("exit", {});
+  });
   sync();
 }

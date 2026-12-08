@@ -320,6 +320,31 @@ a lantern garland behind the hand.
 | Short | Lanterns are lit. Deal the family in. | 燈籠高掛，全家一起打大老二 | 灯笼高挂，全家一起锄大地 |
 | Long | Red lanterns hang over the card table until the Lantern Festival. Play Big Two all holiday and take the daily each day. | 紅燈籠掛滿酒館，直到元宵。過年來幾局大老二，每天還有新的每日挑戰。 | 红灯笼挂满酒馆，直到元宵。过年来几局锄大地，每天还有新的每日挑战。 |
 
+## Featuring nomination: Lunar New Year
+
+App Store Connect › Distribution › Featuring › Nominations › Get Started. 1.0 went live Dec 8,
+2026, so this is *New Content*, not an app launch. The festive dressing is already in the shipped
+build and switches itself on by date (`src/game/season.ts`).
+
+- **Type:** New Content
+- **Name:** Lunar New Year at the Saloon
+- **Publish date:** Feb 5, 2027 (8:00 AM PST = Feb 6, 0:00 in Hong Kong and Taiwan)
+- **Countries or regions:** Hong Kong, Taiwan, United States, Canada, Singapore, Malaysia,
+  Australia, United Kingdom, Philippines (not mainland China: the app isn't sold there)
+- **Related In-App Events:** Lunar New Year at the Saloon; Daily Challenge
+- **Supplemental materials:** a shared folder with `store/events/*-lny-*.png`, `store/*/preview.mp4`
+  and festive screenshots (`?season=lny` shows the dressing on any day)
+
+**Description** (849)
+
+```
+Big Two (大老二, 鋤大D, Pusoy Dos) is the card game families play together every Lunar New Year. Tally Two brings it to iPhone as a hand-drawn pixel-art Wild West saloon, and for the holiday the saloon dresses up: from New Year's Day (Feb 6) to the Lantern Festival (Feb 20), red lanterns and a New Year greeting hang over the title, the cards wear red-and-gold 福 backs, a gold 福 is printed on the felt and a lantern garland runs behind your hand.
+
+The daily challenge deals everyone the same cards each day, with a Game Center leaderboard and Wordle-style sharing, so families apart for the holiday can play the same hands and compare scores.
+
+Fully localized in Traditional and Simplified Chinese, with Hong Kong, Taiwan and Philippine table rules picked from the player's region. Free to play, no ads, no account, no data collected, and fully offline.
+```
+
 ## App Review notes (Guideline 4.2)
 
 The app is a WKWebView, so say up front that it is a complete native game, not a website:

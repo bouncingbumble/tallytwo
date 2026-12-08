@@ -93,8 +93,9 @@ test("replyId: a settings or purchase reply answers its request; events answer n
 });
 
 test("the type guards know exactly the documented sets", () => {
-  expect(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", "settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isOutboundType)).toBe(true);
-  expect(["pause", "resume", "settings", "purchase", "insets"].every(isInboundType)).toBe(true);
+  expect(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", "exit", "settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isOutboundType)).toBe(true);
+  expect(["pause", "resume", "settings", "purchase", "insets", "open", "back"].every(isInboundType)).toBe(true);
+  expect(decode({ tally: 1, type: "back" })).toEqual({ tally: 1, type: "back", payload: {} });
   expect(isOutboundType("pause")).toBe(false);
   expect(isInboundType("ready")).toBe(false);
   expect(["settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"].every(isRequestType)).toBe(true);

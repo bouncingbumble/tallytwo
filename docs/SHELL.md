@@ -33,10 +33,11 @@ Every message, both ways, is
 | `score` | `{ round, totals }` | a round has been scored; `totals` is the running match tally, one number per seat (seat 0 is the player). |
 | `matchOver` | `{ winner, totals }` | the eighth round has been scored; `winner` is a seat index. Sent in the same tick as that round's `score`. |
 | `haptic` | `{ kind: "slap" \| "win" \| "deal" }` | `slap`: a play landed on the felt (any seat); `win`: that play emptied a hand; `deal`: a deal roll started. Map to `UIImpactFeedbackGenerator` light / `UINotificationFeedbackGenerator` success / a soft tick, or ignore. |
-| `share` | `{ text }` | the player tapped Share score on a finished daily challenge: show the native share sheet with `text` (it ends with the App Store link). Without a host the app uses `navigator.share`, else the clipboard. |
-| `review` | `{}` | a happy moment (a match won, a daily won, the third daily finished): `AppStore.requestReview(in:)`, which Apple shows at most three times a year. Ignore on Android or in an iframe if you like. |
-| `leaderboard` | `{ id, score }` | submit `score` (an integer, can be negative) to the Game Center leaderboard `id` (`tallytwo.daily`, a finished daily challenge). |
-| `achievement` | `{ id }` | report the Game Center achievement `id` as 100% complete (ids in `src/game/milestones.ts`). May repeat; reporting a done achievement again is harmless. |
+| `share` | `{ text }` | the player tapped Share score on a finished daily challenge: show the native share sheet with `text` (it ends with the `/get` link, which sends each phone to its store). Without a host the app uses `navigator.share`, else the clipboard. |
+| `review` | `{}` | a happy moment (a match won, a daily won, the third daily finished): `AppStore.requestReview(in:)` on iOS, the Play In-App Review API on Android; both stores rate-limit it. Ignore in an iframe. |
+| `leaderboard` | `{ id, score }` | submit `score` (an integer, can be negative) to the Game Center / Play Games leaderboard `id` (Android maps the id to Play's generated one) (`tallytwo.daily`, a finished daily challenge). |
+| `exit` | `{}` | Android: `back` found nothing to close (the title screen). Finish the activity. |
+| `achievement` | `{ id }` | report the Game Center / Play Games achievement `id` as 100% complete (ids in `src/game/milestones.ts`). May repeat; reporting a done achievement again is harmless. |
 | `settings:get` | `{ key }` | **request** (carries `id`): the app is hydrating the blob named `key` (`tallytwo.settings`, `tallytwo.daily`, `tallytwo.unlock`; absent means `tallytwo.settings`). Reply with `settings`. |
 | `settings:set` | `{ json, key }` | **request** (carries `id`): persist `json` (an opaque string) under `key` (absent: `tallytwo.settings`), one blob per key. Reply with `settings` to acknowledge. |
 | `purchase:status` | `{ productId }` | **request**, at launch: is the full game unlock owned? Reply `purchase { id, owned }` from a **verified** entitlement (StoreKit 2 `Transaction.currentEntitlement(for:)`). The app waits 5 s, then keeps what it remembered. |
@@ -53,6 +54,7 @@ Every message, both ways, is
 | `settings` | `{ id, json }` | the reply to `settings:get` (`json`: the stored string, or `null` when nothing is stored yet) and to `settings:set` (echo the json). `id` must be the request's. |
 | `purchase` | `{ id, owned, price?, result? }` | the reply to any `purchase:*` request. `owned` (a boolean) is required; a reply without it is dropped. |
 | `insets` | `{ top, right, bottom, left }` | CSS px of the web view. They replace the browser's `env(safe-area-inset-*)`: the table divides them by k into logical px and clears the larger side's inset on both sides, so it stays centred. Resend on rotation. Negative values clamp to 0. |
+| `back` | `{}` | Android's back button or gesture. The open sheet closes itself (Past challenges returns to the Daily challenge, Unlock to where it came from); with no sheet at a table, Settings opens (Quit is there); on the title the game answers `exit`. |
 | `open` | `{ path }` | a deep link opened the app: `tallytwo://daily` gives `path: "daily"` (lowercase, up to 32 of `a-z0-9-`). `daily` opens the Daily challenge sheet when no match is on; any other path just leaves the app open. Hold it until `ready`. The App Store's In-App Events link here. |
 
 Anything else is dropped silently.

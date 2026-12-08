@@ -10,6 +10,7 @@
     "dev": "vite --host --port 5180 --strictPort",
     "build": "tsc -b && vite build",
     "build:ios": "BASE_PATH=/ npm run build",
+    "build:android": "BASE_PATH=/game/ npm run build && rm -rf android/app/src/main/assets/game && mkdir -p android/app/src/main/assets && cp -R dist android/app/src/main/assets/game",
     "preview": "vite preview --host --port 4180",
     "lint": "oxlint",
     "test": "vitest run",

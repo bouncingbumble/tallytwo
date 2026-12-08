@@ -33,9 +33,10 @@ test("shellPurchase: a silent host at launch is 'cannot say', not 'not owned'", 
   expect(await shellPurchase(fakeHost(() => "silent")).owned()).toBeNull();
 });
 
-test("purchasePortFor: the App Store in the iPhone shell, the test store in development or with ?purchases=test, else none", () => {
+test("purchasePortFor: the store in the iPhone or Android shell, the test store in development or with ?purchases=test, else none", () => {
   const ios = fakeHost(() => ({ owned: false }));
   expect(purchasePortFor(ios, false, "").kind).toBe("appstore");
+  expect(purchasePortFor({ host: "android", request: ios.request }, true, "").kind).toBe("appstore");
   const web = { host: null, request: ios.request };
   expect(purchasePortFor(web, true, "").kind).toBe("test");
   expect(purchasePortFor(web, false, "?purchases=test").kind).toBe("test");

@@ -19,6 +19,13 @@ import type { BarkKind } from "./cues";
 
 export type Sheet = "none" | "settings" | "howto" | "daily" | "archive" | "unlock";
 
+/**
+ * Android's back button: close the open sheet (it knows where it returns to), else at a table open
+ * Settings (Quit lives there, so a stray back never throws a hand away), else leave the app.
+ */
+export type BackAction = "close" | "settings" | "exit";
+export const backAction = (sheet: Sheet, inMatch: boolean): BackAction => (sheet !== "none" ? "close" : inMatch ? "settings" : "exit");
+
 export const HUMAN = 0;
 
 /** It is the human's turn in a live round. */

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- the home-screen name, like the iPhone's CFBundleDisplayName -->
+  <string name="app_name">Tally Two</string>
+</resources>

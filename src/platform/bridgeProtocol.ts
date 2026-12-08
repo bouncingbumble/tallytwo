@@ -35,8 +35,10 @@ export interface OutboundPayloads {
   review: Record<string, never>;
   /** Submit a score to a Game Center leaderboard. */
   leaderboard: { id: string; score: number };
-  /** Report a Game Center achievement as complete. */
+  /** Report a Game Center / Play Games achievement as complete. */
   achievement: { id: string };
+  /** Android: the back button had nothing left to close (the title screen): the host may close the app. */
+  exit: Record<string, never>;
   /** Request: the host answers with `settings { id, json }`. `key` names the blob; absent means the settings. */
   "settings:get": { key?: string };
   /** Request: persist this blob under `key` (absent: the settings); the host acknowledges with `settings { id, json }`. */
@@ -76,6 +78,8 @@ export interface InboundPayloads {
   insets: Insets;
   /** A deep link opened the app (tallytwo://daily): its host part, lowercase. */
   open: { path: string };
+  /** Android: the back button or gesture. The game closes what is open, or answers `exit`. */
+  back: Record<string, never>;
 }
 
 export type OutboundType = keyof OutboundPayloads;
@@ -96,8 +100,8 @@ export type OutboundMessage = { [K in OutboundType]: Envelope<K, OutboundPayload
 export type InboundMessage = { [K in InboundType]: Envelope<K, InboundPayloads[K]> }[InboundType];
 
 export const REQUEST_TYPES: ReadonlySet<string> = new Set<RequestType>(["settings:get", "settings:set", "purchase:product", "purchase:buy", "purchase:restore", "purchase:status"]);
-const OUTBOUND_TYPES: ReadonlySet<string> = new Set<string>(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", ...REQUEST_TYPES]);
-const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "purchase", "insets", "open"]);
+const OUTBOUND_TYPES: ReadonlySet<string> = new Set<string>(["ready", "score", "matchOver", "haptic", "share", "review", "leaderboard", "achievement", "exit", ...REQUEST_TYPES]);
+const INBOUND_TYPES: ReadonlySet<string> = new Set<InboundType>(["pause", "resume", "settings", "purchase", "insets", "open", "back"]);
 
 export const isOutboundType = (t: unknown): t is OutboundType => typeof t === "string" && OUTBOUND_TYPES.has(t);
 export const isInboundType = (t: unknown): t is InboundType => typeof t === "string" && INBOUND_TYPES.has(t);
@@ -123,6 +127,7 @@ function validatePayload<K extends InboundType>(type: K, payload: unknown, id: u
   switch (type) {
     case "pause":
     case "resume":
+    case "back":
       return {} as InboundPayloads[K];
     case "settings": {
       const replyId = isFiniteNumber(p.id) ? p.id : isFiniteNumber(id) ? id : null;

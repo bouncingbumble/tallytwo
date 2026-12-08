@@ -66,8 +66,10 @@ backs, a gold 福 printed on the felt, lanterns along the wall behind the hand.
 
 ### Before launch: code
 
-- [x] 10. Share like Wordle: the daily result carries `Tally Two Daily #N` and the App Store link,
-  and opens the native share sheet (the iPhone app's, else the browser's, else the clipboard).
+- [x] 10. Share like Wordle: the daily result carries `Tally Two Daily #N` and a store link,
+  and opens the native share sheet (the app's, else the browser's, else the clipboard). From the
+  next builds the link is `…/tallytwo/get` (`public/get.html`), which sends iPhones to the App
+  Store, Android to Google Play and anything else to the web game; build 9 still links the App Store.
 - [x] 11. Review prompt (`AppStore.requestReview`) at a happy moment: a match won, a daily won,
   or the third daily finished. Apple shows it at most three times a year.
 - [x] 12. Game Center: a daily leaderboard and achievements (see below), set up in App Store Connect.

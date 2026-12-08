@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Get Tally Two</title>
+    <!-- the daily share's link (game/daily.ts STORE_URL): one link that suits whoever taps it -->
+    <script>
+      (function () {
+        var ua = navigator.userAgent;
+        var apple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (apple) location.replace("https://apps.apple.com/app/id6841256211");
+        else if (/Android/.test(ua)) location.replace("https://play.google.com/store/apps/details?id=com.bouncingbumble.tallytwo");
+      })();
+    </script>
+    <style>
+      body { margin: 0; background: #241408; color: #f3e6cf; font: 17px/1.55 -apple-system, system-ui, sans-serif; }
+      main { max-width: 680px; margin: 0 auto; padding: 32px 20px 48px; }
+      h1 { color: #e8a33d; font-size: 28px; margin: 0 0 4px; }
+      a { color: #f0b85a; }
+      .lead { color: #b8a58a; margin: 0 0 24px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tally Two</h1>
+      <p class="lead">Big Two in a Wild West saloon.</p>
+      <p><a href="https://apps.apple.com/app/id6841256211">Get it for iPhone</a></p>
+      <p><a href="https://play.google.com/store/apps/details?id=com.bouncingbumble.tallytwo">Get it for Android</a></p>
+      <p><a href="./">Play in your browser</a></p>
+    </main>
+  </body>
+</html>

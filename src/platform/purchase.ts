@@ -1,7 +1,7 @@
 /**
  * The PurchasePort (game/unlock.ts) on this platform. WEB bucket.
  *
- * - **appstore**: inside the iPhone app the shell owns StoreKit; every call is a purchase:*
+ * - **appstore**: inside the iPhone or Android app the shell owns StoreKit or Play Billing; every call is a purchase:*
  *   request over the bridge (docs/SHELL.md §5b). The purchase sheet can stay up as long as the
  *   player likes, so buy and restore wait minutes, not the 1.5 s a settings read gets.
  * - **test**: a pretend store for development and for trying the locks (`?purchases=test`, and
@@ -64,9 +64,9 @@ export const noPurchase: PurchasePort = {
   owned: () => Promise.resolve(null),
 };
 
-/** The iPhone app's store when there is a shell; the test store in development or with ?purchases=test; else none. */
+/** The app's store (App Store or Google Play) when there is a native shell; the test store in development or with ?purchases=test; else none. */
 export function purchasePortFor(b: Pick<Bridge, "host" | "request">, dev: boolean, search: string): PurchasePort {
-  if (b.host === "ios") return shellPurchase(b);
+  if (b.host === "ios" || b.host === "android") return shellPurchase(b);
   if (dev || new URLSearchParams(search).get("purchases") === "test") return testPurchase();
   return noPurchase;
 }

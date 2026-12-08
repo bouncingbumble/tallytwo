@@ -15,8 +15,10 @@ const PORT = 5198;
 const base = `http://localhost:${PORT}`;
 const OUT = fileURLToPath(new URL("../.shots", import.meta.url)); // gitignored
 const LANGS = ["en", "zh-Hant", "zh-Hans"];
-// logical points x 3: 6.9" is 2868x1320, 6.3" is 2622x1206
-const SIZES = { "6.9": { width: 956, height: 440 }, "6.3": { width: 874, height: 402 } };
+// logical points x scale: 6.9" is 2868x1320, 6.3" is 2622x1206 (App Store); play is 1920x1080
+// (Google Play takes nothing wider than 2:1). `node scripts/screenshots.mjs play` shoots one size.
+const ALL_SIZES = { "6.9": { width: 956, height: 440, scale: 3 }, "6.3": { width: 874, height: 402, scale: 3 }, play: { width: 960, height: 540, scale: 2 } };
+const SIZES = process.argv[2] ? { [process.argv[2]]: ALL_SIZES[process.argv[2]] } : ALL_SIZES;
 const SEED = 3;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,7 +57,7 @@ function dailyBook() {
 }
 
 async function shoot(browser, lang, size, viewport) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang === "en" ? "en-US" : lang });
+  const ctx = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.scale, isMobile: true, hasTouch: true, locale: lang === "en" ? "en-US" : lang });
   const page = await ctx.newPage();
   const book = dailyBook();
   await page.addInitScript((b) => {

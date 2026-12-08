@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Play Games Services ids, filled in from Play Console (Play Games Services > Setup > "Get resources").
+  The game reports its own ids (src/game/milestones.ts); PlayGames.kt maps them to these.
+  Empty: Play Games is off and every report is dropped, the way iOS drops them without Game Center.
+-->
+<resources>
+  <string name="game_services_project_id" translatable="false"></string>
+  <string name="pgs_tallytwo_daily" translatable="false"></string>
+  <string name="pgs_tallytwo_match_won" translatable="false"></string>
+  <string name="pgs_tallytwo_match_cardsharp" translatable="false"></string>
+  <string name="pgs_tallytwo_daily_played" translatable="false"></string>
+  <string name="pgs_tallytwo_daily_won" translatable="false"></string>
+  <string name="pgs_tallytwo_daily_streak7" translatable="false"></string>
+</resources>
