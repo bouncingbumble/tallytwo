@@ -549,6 +549,45 @@ export class DriftAudio implements AudioPort {
     }
   }
 
+  /**
+   * Your pass: one soft bass note on the root of the chord the song is on. The root sits in
+   * E2..D#3 with its 2nd and 3rd harmonics on top, so a phone speaker, which cannot sound the
+   * fundamental, still gives the pitch.
+   */
+  passBass(): void {
+    const ctx = this.#ctx;
+    if (!ctx || !this.#sfxOn || ctx.state !== "running") return;
+    const t = ctx.currentTime + 0.01;
+    const pc = this.chord.root % 12;
+    const m = 40 + ((pc - 4 + 12) % 12); // E2 (40) .. D#3 (51)
+    const f = midiHz(m);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(1400, t);
+    lp.frequency.exponentialRampToValueAtTime(320, t + 1.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.075, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    lp.connect(g).connect(this.#sfx!);
+    g.connect(this.#reverb!);
+    for (const [ratio, amp] of [
+      [1, 1],
+      [2, 0.55],
+      [3, 0.22],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f * ratio;
+      const og = ctx.createGain();
+      og.gain.value = amp;
+      o.connect(og).connect(lp);
+      o.start(t);
+      o.stop(t + 1.9);
+    }
+  }
+
   dealRoll(): void {
     this.play("shuffle");
     for (let i = 0; i < 4; i++) this.play("deal", { delay: 0.35 + i * 0.09 });

@@ -70,7 +70,7 @@ npm run e2e
 
 - **Play.** Tap a card, or swipe along the hand to select a run: selected cards rise into a row of their own, centred above the hand. Tap one there (or swipe along that row) to put it back. Flick up to play the selection (or the card under your finger when nothing is selected). Drag right to left anywhere above the hand to pass. A tap on the empty table puts the selection down.
 - **Look.** Plain DOM cards over a canvas landscape (`sky.ts`): eight palettes, four seeded ridges, a sun or moon and a little snow. No images bar the home-screen icon.
-- **Sound.** No audio files: `audio.ts` plays a generative ambient song in D (pad, sub bass, a bell melody from motifs that repeat and vary, an arpeggio that comes and goes, wind) and synthesizes the card sounds, tuned to the chord the song is on.
+- **Sound.** No audio files: `audio.ts` plays a generative ambient song in D (pad, sub bass, a bell melody from motifs that repeat and vary, an arpeggio that comes and goes, wind) and synthesizes the card sounds, tuned to the chord the song is on; your own pass sounds a bass note on the chord's root.
 - **Haptics.** `haptics.ts`: the iOS 18 `<input switch>` tick in Safari, `navigator.vibrate` on Android, the bridge's `haptic` inside a native shell. A web page can only buzz an iPhone from inside a touch, so your own taps, swipes, flicks and passes are felt; the opponents' plays are not.
 - **Settings** (the ≡ menu): music, sounds, haptics, opponents (gentle / steady) and pace (calm, the default, or brisk), kept in `localStorage` under `drift.prefs.v1`.
 - Built as a second Vite page (`drift/index.html`); the service worker precaches it with the rest and answers `/drift/` navigations offline with Drift's own page.

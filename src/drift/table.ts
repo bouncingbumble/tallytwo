@@ -942,6 +942,7 @@ export class Table {
     if (g && v.canPass) {
       haptic("pass");
       this.#store.act({ type: "PASS", player: HUMAN });
+      this.#audio.passBass();
       return;
     }
     this.#deny(g && humanTurn(g) ? "it's your lead" : "wait for your turn");
