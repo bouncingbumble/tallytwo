@@ -478,14 +478,12 @@ export class Table {
         if (v.exact) hint = "flick up to play";
         else if (v.canPass && !this.#prefs.taught) hint = "← drag left to pass";
         else if (!v.selection.length && !this.#prefs.taught) hint = "tap or swipe to choose";
-      } else {
-        text = `${NAMES[g.turn]}`;
       }
+      // an opponent's turn: their circle breathes, nothing is written
     } else if (g.phase === "roundover") {
       text = g.turn === HUMAN ? "You went out" : `${NAMES[g.turn]} went out`;
     }
     if (this.#status.textContent !== text) this.#status.textContent = text;
-    this.#status.classList.toggle("thinking", g.phase === "playing" && !humanTurn(g));
     this.#status.classList.toggle("mine", humanTurn(g));
     if (this.#hint.textContent !== hint) this.#hint.textContent = hint;
     this.#hint.classList.toggle("on", hint !== "");
@@ -643,7 +641,7 @@ export class Table {
           <button data-v="easy">gentle</button><button data-v="medium">steady</button>
         </div></div>
         <div class="choice"><span>pace</span><div class="seg" data-k="speed">
-          <button data-v="slow">slow</button><button data-v="normal">calm</button><button data-v="fast">brisk</button>
+          <button data-v="slow">calm</button><button data-v="fast">brisk</button>
         </div></div>
         <div class="actions"><button class="ghost leave">leave match</button><button class="resume">resume</button></div>
       </div>`;

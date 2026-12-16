@@ -13,7 +13,7 @@ export interface Prefs {
 }
 
 const KEY = "drift.prefs.v1";
-const DEFAULTS: Prefs = { music: true, sounds: true, haptics: true, difficulty: "easy", speed: "normal", taught: false };
+const DEFAULTS: Prefs = { music: true, sounds: true, haptics: true, difficulty: "easy", speed: "slow", taught: false };
 
 export function loadPrefs(): Prefs {
   try {
@@ -25,7 +25,8 @@ export function loadPrefs(): Prefs {
       sounds: typeof p.sounds === "boolean" ? p.sounds : DEFAULTS.sounds,
       haptics: typeof p.haptics === "boolean" ? p.haptics : DEFAULTS.haptics,
       difficulty: p.difficulty === "easy" || p.difficulty === "medium" || p.difficulty === "hard" ? p.difficulty : DEFAULTS.difficulty,
-      speed: p.speed === "slow" || p.speed === "normal" || p.speed === "fast" ? p.speed : DEFAULTS.speed,
+      // calm is the "slow" tier (half the pace of the old calm, "normal"); brisk is "fast"
+      speed: p.speed === "fast" ? "fast" : "slow",
       taught: p.taught === true,
     };
   } catch {
