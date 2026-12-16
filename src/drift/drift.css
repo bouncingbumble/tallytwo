@@ -121,66 +121,87 @@ button {
 }
 .seat .dot {
   position: relative;
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
-  margin-right: -22px;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  margin-right: -27px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--hue) 22%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--hue);
-  transition: transform 0.4s ease, box-shadow 0.4s ease;
+  /* a dark glass disc, so the count reads white on every sky */
+  background: color-mix(in srgb, var(--hue) 18%, rgba(12, 16, 30, 0.42));
+  box-shadow: inset 0 0 0 2px var(--hue), 0 4px 14px rgba(8, 12, 26, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.45s ease, box-shadow 0.45s ease;
 }
+/* two rings ripple out from the seat whose turn it is */
+.seat .dot::before,
 .seat .dot::after {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -3px;
   border-radius: 50%;
-  border: 1.5px solid var(--hue);
+  border: 2.5px solid var(--hue);
   opacity: 0;
-  transform: scale(0.85);
+  pointer-events: none;
 }
 .seat.turn .dot {
-  transform: scale(1.06);
+  transform: scale(1.14);
+  background: color-mix(in srgb, var(--hue) 62%, rgba(12, 16, 30, 0.3));
+  box-shadow: inset 0 0 0 2.5px var(--hue), 0 0 22px color-mix(in srgb, var(--hue) 70%, transparent);
+}
+.seat.turn .dot::before,
+.seat.turn .dot::after {
+  animation: ripple 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 .seat.turn .dot::after {
-  animation: breathe 1.6s ease-in-out infinite;
+  animation-delay: 0.9s;
 }
-@keyframes breathe {
-  0%,
+@keyframes ripple {
+  0% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
   100% {
     opacity: 0;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1);
+    transform: scale(1.7);
   }
 }
 .seat .count {
-  font-size: 18px;
-  font-weight: 300;
+  font-size: 23px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.seat.turn .count {
+  font-weight: 600;
 }
 .seat.low .count {
-  font-weight: 600;
+  font-weight: 700;
 }
 .seat.out .dot {
   background: var(--hue);
 }
 .seat.out .count {
   color: #1d2433;
+  text-shadow: none;
 }
 .seat .name {
-  margin-top: 6px;
-  font-size: 12px;
-  letter-spacing: 0.16em;
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: lowercase;
-  color: var(--ink-soft);
+  color: var(--ink);
   white-space: nowrap;
+  transition: transform 0.45s ease;
+}
+.seat.turn .name {
+  transform: translateY(3px);
+  font-weight: 700;
 }
 .seat .said {
   margin-top: 4px;
@@ -220,7 +241,7 @@ button {
 }
 .card .idx {
   position: absolute;
-  left: 7px;
+  left: 5px;
   top: 6px;
   display: flex;
   flex-direction: column;
@@ -229,12 +250,12 @@ button {
 }
 .card .idx b {
   font-weight: 500;
-  font-size: calc(var(--cw, 66px) * 0.29);
-  letter-spacing: -0.04em;
+  font-size: clamp(17px, calc(var(--cw, 66px) * 0.25), 22px);
+  letter-spacing: -0.06em;
 }
 .card .idx i {
   font-style: normal;
-  font-size: calc(var(--cw, 66px) * 0.21);
+  font-size: clamp(13px, calc(var(--cw, 66px) * 0.19), 17px);
   margin-top: 3px;
 }
 .card .pip {
@@ -244,6 +265,13 @@ button {
   font-size: calc(var(--cw, 66px) * 0.46);
   line-height: 1;
   opacity: 0.9;
+}
+.hand .card {
+  transition: transform 0.34s cubic-bezier(0.2, 0.85, 0.25, 1.08), filter 0.24s ease, box-shadow 0.24s ease;
+}
+/* following the finger on a flick: no lag */
+.hand.dragging .card.sel {
+  transition: transform 0.05s linear, filter 0.24s ease, box-shadow 0.24s ease;
 }
 .hand .card.sel {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 12px 24px rgba(10, 14, 30, 0.3);
@@ -612,9 +640,10 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .seat.turn .dot::before,
   .seat.turn .dot::after {
     animation: none;
-    opacity: 0.6;
-    transform: none;
+    opacity: 0.8;
+    transform: scale(1.2);
   }
 }

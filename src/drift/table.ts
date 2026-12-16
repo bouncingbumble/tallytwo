@@ -29,6 +29,8 @@ const HUES = ["#ffffff", "#f2a679", "#8fd0c4", "#c9a8f0"];
 /** Motion, ms. */
 const FLY_MS = 520;
 const DEAL_STAGGER_MS = 34;
+/** Between the selected cards' row and the hand, px. */
+const STAGE_GAP = 18;
 const CLEAR_MS = 640;
 
 /** Gesture thresholds, CSS px and px/ms. */
@@ -60,6 +62,8 @@ interface Geo {
   cw: number;
   ch: number;
   handY: number;
+  /** The selected cards' row, relative to the hand's top. */
+  stageY: number;
   tw: number;
   th: number;
   trickY: number;
@@ -86,14 +90,26 @@ function geometry(): Geo {
   const W = Math.min(vw, 480);
   const left = (vw - W) / 2;
   const [top, bottom] = safeArea();
-  const cw = Math.round(Math.min(74, Math.max(54, W * 0.165)));
+  const cw = Math.round(Math.min(92, Math.max(66, W * 0.206)));
   const ch = Math.round(cw * 1.4);
   const handY = H - Math.max(bottom, 12) - 22 - ch;
-  const tw = Math.round(Math.min(70, W * 0.16));
+  const stageY = -(ch + STAGE_GAP);
+  const tw = Math.round(Math.min(88, W * 0.2));
   const th = Math.round(tw * 1.4);
   const seatY = top + 64;
-  const trickY = Math.round(H * 0.44 - th / 2);
-  return { W, H, left, top, bottom, cw, ch, handY, tw, th, trickY, seatY, seatX: [W / 2, W * 0.18, W / 2, W * 0.82], statusY: Math.round(Math.max(trickY + th + 26, H * 0.6)) };
+  const trickY = Math.round(H * 0.4 - th / 2);
+  // the status line sits between the trick and the selected cards' row
+  const statusY = Math.round(Math.min(Math.max(trickY + th + 20, H * 0.56), handY + stageY - 58));
+  return { W, H, left, top, bottom, cw, ch, handY, stageY, tw, th, trickY, seatY, seatX: [W / 2, W * 0.18, W / 2, W * 0.82], statusY };
+}
+
+/** The selected cards, centred above the hand: left edge x for each of n. */
+function stageXs(g: Geo, n: number): number[] {
+  if (n === 0) return [];
+  const step = n > 1 ? Math.min(g.cw * 0.66, (g.W - 28 - g.cw) / (n - 1)) : 0;
+  const total = step * (n - 1) + g.cw;
+  const x0 = (g.W - total) / 2;
+  return Array.from({ length: n }, (_, i) => Math.round(x0 + i * step));
 }
 
 /** Hand card positions, left edge x for each of n cards. */
@@ -122,9 +138,19 @@ interface TrickShown {
   els: HTMLDivElement[];
 }
 
+/** The hand along the bottom, or the row of selected cards above it. */
+type Zone = "hand" | "stage";
+
+/** A row held still under the finger while a swipe paints it. */
+interface Frozen {
+  zone: Zone;
+  row: Card[];
+  xs: number[];
+}
+
 type Gesture =
   | { kind: "none" }
-  | { kind: "hand"; id: number; x0: number; y0: number; i0: number; mode: "?" | "paint" | "flick"; paintOn: boolean; base: Card[]; last: number; pts: [number, number, number][] }
+  | { kind: "hand"; zone: Zone; row: Card[]; xs: number[]; id: number; x0: number; y0: number; i0: number; mode: "?" | "paint" | "flick"; base: Card[]; last: number; pts: [number, number, number][] }
   | { kind: "table"; id: number; x0: number; y0: number; armed: boolean; pts: [number, number, number][] };
 
 export interface TableDeps {
@@ -160,6 +186,7 @@ export class Table {
   #lastView: GameView | null = null;
   #gesture: Gesture = { kind: "none" };
   #flickDy = 0;
+  #frozen: Frozen | null = null;
   #queued = false;
   #geo: Geo = geometry();
   #overlayKey = "";
@@ -243,7 +270,7 @@ export class Table {
       el.style.transform = `translate(${Math.round(g.seatX[s])}px, ${g.seatY}px)`;
     }
     this.#status.style.top = `${g.statusY}px`;
-    this.#hint.style.top = `${g.handY - 40}px`;
+    this.#hint.style.top = `${g.statusY + 26}px`;
     this.#passRibbon.style.top = `${Math.round((g.trickY + g.th + g.handY) / 2) - 24}px`;
   }
 
@@ -310,7 +337,7 @@ export class Table {
   #seatPoint(seat: number): [number, number] {
     const g = this.#geo;
     if (seat === HUMAN) return [g.W / 2, g.handY + g.ch / 2];
-    return [g.seatX[seat], g.seatY + 22];
+    return [g.seatX[seat], g.seatY + 27];
   }
 
   #renderTrick(g: GameState, prev: GameView | null): void {
@@ -422,8 +449,8 @@ export class Table {
         this.#hand.delete(c);
       }
     }
-    const xs = handXs(geo, hand.length);
     const sel = new Set(v.selection);
+    const pos = this.#positions(hand, sel);
     const myTurn = humanTurn(g);
     const ready = !!v.exact && myTurn;
     this.#handLayer.classList.toggle("my-turn", myTurn);
@@ -448,9 +475,9 @@ export class Table {
       el.classList.toggle("sel", on);
       el.classList.toggle("dim", !!v.live && !v.live.has(c) && !on);
       el.classList.toggle("ready", on && ready);
-      el.style.zIndex = String(i + 1);
-      const lift = on ? -22 + (this.#flickDy && on ? this.#flickDy : 0) : 0;
-      const target = `translate(${xs[i]}px, ${lift}px)`;
+      el.style.zIndex = String(on ? 40 + i : i + 1);
+      const [x, y] = pos.get(c)!;
+      const target = `translate(${x}px, ${on ? y + this.#flickDy : y}px)`;
       if (fresh && dealt) {
         const e = el;
         void nextFrame().then(() => {
@@ -465,6 +492,40 @@ export class Table {
     });
     this.#handLayer.style.top = `${geo.handY}px`;
     this.#handLayer.style.height = `${geo.ch}px`;
+  }
+
+  /** Rows of the hand: the unselected cards along the bottom, the selected ones above, both centred. */
+  #rows(hand: readonly Card[], sel: ReadonlySet<Card>): Record<Zone, { row: Card[]; xs: number[] }> {
+    const f = this.#frozen;
+    const out = {} as Record<Zone, { row: Card[]; xs: number[] }>;
+    for (const zone of ["hand", "stage"] as const) {
+      const row = hand.filter((c) => (zone === "stage") === sel.has(c));
+      out[zone] = { row, xs: zone === "stage" ? stageXs(this.#geo, row.length) : handXs(this.#geo, row.length) };
+      if (f && f.zone === zone) out[zone] = { row: f.row, xs: f.xs };
+    }
+    return out;
+  }
+
+  /** Where each card of the hand sits, x and y relative to the hand's top. */
+  #positions(hand: readonly Card[], sel: ReadonlySet<Card>): Map<Card, [number, number]> {
+    const rows = this.#rows(hand, sel);
+    const pos = new Map<Card, [number, number]>();
+    // a frozen row keeps cards that have left it in their slots' places only while they still belong there
+    for (const zone of ["hand", "stage"] as const) {
+      const { row, xs } = rows[zone];
+      row.forEach((c, i) => {
+        if ((zone === "stage") === sel.has(c)) pos.set(c, [xs[i], zone === "stage" ? this.#geo.stageY : 0]);
+      });
+    }
+    // a card that changed rows while the other row is frozen: place it in its new row's layout
+    for (const zone of ["hand", "stage"] as const) {
+      const row = hand.filter((c) => (zone === "stage") === sel.has(c));
+      const xs = zone === "stage" ? stageXs(this.#geo, row.length) : handXs(this.#geo, row.length);
+      row.forEach((c, i) => {
+        if (!pos.has(c)) pos.set(c, [xs[i], zone === "stage" ? this.#geo.stageY : 0]);
+      });
+    }
+    return pos;
   }
 
   #renderStatus(v: GameView): void {
@@ -688,22 +749,24 @@ export class Table {
     return [e.clientX - this.#geo.left, e.clientY];
   }
 
-  /** Which hand card is under x (the topmost, rightmost one wins its overlap). */
-  #hitCard(x: number): number {
-    const g = this.#store.view.game;
-    if (!g) return -1;
-    const n = g.players[HUMAN].hand.length;
-    const xs = handXs(this.#geo, n);
+  /** Which card of a row is under x (the topmost, rightmost one wins its overlap). */
+  #hitIn(xs: readonly number[], x: number): number {
+    const n = xs.length;
     for (let i = n - 1; i >= 0; i--) if (x >= xs[i] && x <= xs[i] + this.#geo.cw) return i;
     return x < (xs[0] ?? 0) ? 0 : n - 1;
   }
 
-  #inHand(x: number, y: number): boolean {
+  /** The row a press at (x, y) lands on, if any. */
+  #zoneAt(x: number, y: number): Zone | null {
+    const v = this.#store.view;
+    const hand = v.game?.players[HUMAN].hand ?? [];
+    const rows = this.#rows(hand, new Set(v.selection));
     const g = this.#geo;
-    const n = this.#store.view.game?.players[HUMAN].hand.length ?? 0;
-    if (!n) return false;
-    const xs = handXs(g, n);
-    return y >= g.handY - 34 && y <= g.handY + g.ch + 30 && x >= xs[0] - 16 && x <= xs[n - 1] + g.cw + 16;
+    const within = (xs: number[]) => xs.length > 0 && x >= xs[0] - 18 && x <= xs[xs.length - 1] + g.cw + 18;
+    const sy = g.handY + g.stageY;
+    if (rows.stage.row.length && y >= sy - 16 && y <= sy + g.ch + STAGE_GAP / 2 && within(rows.stage.xs)) return "stage";
+    if (rows.hand.row.length && y >= g.handY - STAGE_GAP / 2 && y <= g.handY + g.ch + 30 && within(rows.hand.xs)) return "hand";
+    return null;
   }
 
   #down(e: PointerEvent): void {
@@ -719,9 +782,11 @@ export class Table {
       // a pointer that already went away
     }
     const pts: [number, number, number][] = [[x, y, e.timeStamp]];
-    if (this.#inHand(x, y)) {
-      const i0 = this.#hitCard(x);
-      this.#gesture = { kind: "hand", id: e.pointerId, x0: x, y0: y, i0, mode: "?", paintOn: true, base: v.selection.slice(), last: i0, pts };
+    const zone = this.#zoneAt(x, y);
+    if (zone) {
+      const { row, xs } = this.#rows(g.players[HUMAN].hand, new Set(v.selection))[zone];
+      const i0 = this.#hitIn(xs, x);
+      this.#gesture = { kind: "hand", zone, row, xs, id: e.pointerId, x0: x, y0: y, i0, mode: "?", base: v.selection.slice(), last: i0, pts };
     } else {
       this.#gesture = { kind: "table", id: e.pointerId, x0: x, y0: y, armed: false, pts };
     }
@@ -736,23 +801,24 @@ export class Table {
     const dx = x - ges.x0;
     const dy = y - ges.y0;
     if (ges.kind === "hand") {
-      const hand = this.#store.view.game?.players[HUMAN].hand ?? [];
       if (ges.mode === "?" && Math.hypot(dx, dy) > MOVE_SLOP) {
         if (-dy > Math.abs(dx) * 0.9) {
           ges.mode = "flick";
-          // flicking an unpicked card with nothing picked: that card is the play
-          if (!this.#store.view.selection.length && hand[ges.i0] !== undefined) this.#store.setSelection([hand[ges.i0]]);
+          // flicking a card in the hand with nothing picked: that card is the play
+          if (ges.zone === "hand" && !this.#store.view.selection.length && ges.row[ges.i0] !== undefined) this.#store.setSelection([ges.row[ges.i0]]);
         } else {
+          // a swipe: the row stays put under the finger while it paints, then closes up on release
           ges.mode = "paint";
-          ges.paintOn = !ges.base.includes(hand[ges.i0]);
+          this.#frozen = { zone: ges.zone, row: ges.row, xs: ges.xs };
           this.#paint(ges, ges.i0);
         }
       }
       if (ges.mode === "paint") {
-        const i = this.#hitCard(x);
+        const i = this.#hitIn(ges.xs, x);
         if (i !== ges.last) this.#paint(ges, i);
       } else if (ges.mode === "flick") {
-        this.#flickDy = Math.min(0, dy * 0.6);
+        this.#flickDy = Math.min(0, dy * 0.85);
+        this.#handLayer.classList.add("dragging");
         this.#renderHand(this.#store.view, false);
       }
       return;
@@ -778,10 +844,11 @@ export class Table {
     const hand = this.#store.view.game?.players[HUMAN].hand ?? [];
     const lo = Math.min(ges.i0, i);
     const hi = Math.max(ges.i0, i);
-    const range = new Set(hand.slice(lo, hi + 1));
+    const range = new Set(ges.row.slice(lo, hi + 1));
     const sel = new Set(ges.base);
+    // a swipe along the hand picks cards up; along the selected row, it puts them back
     for (const c of range) {
-      if (ges.paintOn) sel.add(c);
+      if (ges.zone === "hand") sel.add(c);
       else sel.delete(c);
     }
     ges.last = i;
@@ -815,9 +882,12 @@ export class Table {
     const g = v.game;
     if (!g) return;
     if (ges.kind === "hand") {
-      const hand = g.players[HUMAN].hand;
+      if (this.#frozen) {
+        this.#frozen = null;
+        this.#renderHand(this.#store.view, false);
+      }
       if (ges.mode === "?") {
-        const c = hand[ges.i0];
+        const c = ges.row[ges.i0];
         if (c !== undefined) {
           const on = !v.selection.includes(c);
           this.#store.toggleCard(c);
@@ -825,6 +895,7 @@ export class Table {
         }
       } else if (ges.mode === "flick") {
         this.#flickDy = 0;
+        this.#handLayer.classList.remove("dragging");
         const flung = -dy > FLICK_DIST || (-vy > FLICK_SPEED && -dy > 24);
         if (flung) this.#tryPlay();
         else this.#renderHand(this.#store.view, false);
@@ -847,7 +918,9 @@ export class Table {
 
   #cancel(): void {
     this.#gesture = { kind: "none" };
+    this.#frozen = null;
     this.#flickDy = 0;
+    this.#handLayer.classList.remove("dragging");
     this.#passRibbon.style.opacity = "0";
     this.#renderHand(this.#store.view, false);
   }
