@@ -55,14 +55,22 @@ async function fromCache(path) {
   return undefined;
 }
 
+/** Drift (/drift/) is its own page; every other navigation gets the saloon's index. */
+function indexFor(pathname) {
+  const drift = PLAN.base + "drift/";
+  const page = drift + "index.html";
+  return (pathname === PLAN.base + "drift" || pathname.startsWith(drift)) && PLAN.core.includes(page) ? page : PLAN.index;
+}
+
 /** A navigation may not be answered with a redirected response; copy it into a plain one. */
-async function cachedIndex() {
-  const hit = await fromCache(PLAN.index);
+async function cachedIndex(pathname) {
+  const hit = await fromCache(indexFor(pathname));
   if (!hit || !hit.redirected) return hit;
   return new Response(await hit.blob(), { status: hit.status, statusText: hit.statusText, headers: hit.headers });
 }
 
 async function navigate(request) {
+  const pathname = new URL(request.url).pathname;
   try {
     const res = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("navigation timed out")), NAV_TIMEOUT_MS);
@@ -78,9 +86,9 @@ async function navigate(request) {
       );
     });
     if (res.ok) return res;
-    return (await cachedIndex()) ?? res;
+    return (await cachedIndex(pathname)) ?? res;
   } catch (e) {
-    const hit = await cachedIndex();
+    const hit = await cachedIndex(pathname);
     if (hit) return hit;
     throw e;
   }

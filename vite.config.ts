@@ -127,7 +127,11 @@ export default defineConfig({
   base,
   plugins: [assetNotes(), offline()],
   // Phaser is one ~1.4 MB chunk (≈400 kB gzipped); a one-time download, and splitting it buys nothing.
-  build: { chunkSizeWarningLimit: 1600 },
+  // Two pages: the saloon game at the root and Drift, the portrait edition, at /drift/.
+  build: {
+    chunkSizeWarningLimit: 1600,
+    rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), drift: resolve(import.meta.dirname, "drift/index.html") } },
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],

@@ -64,6 +64,17 @@ npm run e2e
 - the rest of the round (played through the store, without think delays) scores with deltas summing to zero, and Next round deals round 2;
 - no console errors or warnings. Playwright's Chromium cannot decode AAC, so the game is silent there and its "audio: … dropped" warnings are not counted.
 
+## Drift (the portrait edition)
+
+`/drift/` (live at **https://bouncingbumble.github.io/tallytwo/drift/**) is the same game for an iPhone held upright in Safari, dressed as a quiet mountain range: the sky moves from first light to night over the eight rounds of a match. It reuses the engine, the AI and the `GameStore` turn loop; everything else is its own, in `src/drift/`, and none of it touches the saloon.
+
+- **Play.** Tap a card, or swipe along the hand to select a run (a swipe that starts on a selected card deselects). Flick up to play the selection (or the card under your finger when nothing is selected). Drag right to left anywhere above the hand to pass. A tap on the empty table puts the selection down.
+- **Look.** Plain DOM cards over a canvas landscape (`sky.ts`): eight palettes, four seeded ridges, a sun or moon and a little snow. No images bar the home-screen icon.
+- **Sound.** No audio files: `audio.ts` plays a generative ambient song in D (pad, sub bass, a bell melody from motifs that repeat and vary, an arpeggio that comes and goes, wind) and synthesizes the card sounds, tuned to the chord the song is on.
+- **Haptics.** `haptics.ts`: the iOS 18 `<input switch>` tick in Safari, `navigator.vibrate` on Android, the bridge's `haptic` inside a native shell. A web page can only buzz an iPhone from inside a touch, so your own taps, swipes, flicks and passes are felt; the opponents' plays are not.
+- **Settings** (the ≡ menu): music, sounds, haptics, opponents (gentle / steady) and pace, kept in `localStorage` under `drift.prefs.v1`.
+- Built as a second Vite page (`drift/index.html`); the service worker precaches it with the rest and answers `/drift/` navigations offline with Drift's own page.
+
 ## Deploy
 
 Every push to `main` runs `.github/workflows/pages.yml`: typecheck, lint, tests and `sim 300`, then a build with `BASE_PATH=/tallytwo/` and `check:sw`, published to GitHub Pages at **https://bouncingbumble.github.io/tallytwo/**. A failed step leaves the live site as it was. `BASE_PATH` only changes the public path; locally and in a native shell it stays `/`.

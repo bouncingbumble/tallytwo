@@ -14,7 +14,7 @@ const PLAN = {
   version: "v1",
   base: "/tallytwo/",
   index: "/tallytwo/index.html",
-  core: ["/tallytwo/index.html", "/tallytwo/assets/index-a.js", "/tallytwo/assets/sfx-a.m4a"],
+  core: ["/tallytwo/assets/index-a.js", "/tallytwo/assets/sfx-a.m4a", "/tallytwo/drift/index.html", "/tallytwo/index.html"],
   music: ["/tallytwo/assets/ost_1-a.m4a", "/tallytwo/assets/ost_2-a.m4a"],
 };
 
@@ -128,6 +128,15 @@ test("offline: navigations get the cached index; listed files come from the cach
   expect(await w.request("/tallytwo", "navigate")).toBe("net:/tallytwo/index.html");
   expect(await w.request("/tallytwo/assets/index-a.js")).toBe("net:/tallytwo/assets/index-a.js");
   expect(await w.request("/tallytwo/assets/ost_1-a.m4a")).toBe("net:/tallytwo/assets/ost_1-a.m4a");
+});
+
+test("offline: Drift's pages get Drift's cached index, not the saloon's", async () => {
+  const w = worker();
+  await w.lifecycle("install");
+  w.setOnline(false);
+  expect(await w.request("/tallytwo/drift/", "navigate")).toBe("net:/tallytwo/drift/index.html");
+  expect(await w.request("/tallytwo/drift", "navigate")).toBe("net:/tallytwo/drift/index.html");
+  expect(await w.request("/tallytwo/drifter", "navigate")).toBe("net:/tallytwo/index.html");
 });
 
 test("online: navigations go to the network first; listed files never do", async () => {
