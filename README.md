@@ -75,6 +75,10 @@ npm run e2e
 - **Settings** (the ≡ menu): music, sounds, haptics, opponents (gentle / steady) and pace (calm, the default, or brisk), kept in `localStorage` under `drift.prefs.v1`.
 - Built as a second Vite page (`drift/index.html`); the service worker precaches it with the rest and answers `/drift/` navigations offline with Drift's own page.
 
+## Score pad (playing in person)
+
+`/score/` (live at **https://bouncingbumble.github.io/tallytwo/score/**) keeps the tally for an eight-round match with real cards, for two to six players. Everyone is dealt thirteen; five or six need part of a second deck (six: 52 + 26 cards). After each round, key in the cards left in each hand (Out for whoever emptied theirs); the points come from the game's own `src/engine/scoring.ts`, with "Deuces cost double" as an option. Tap a round on the ledger to correct it. The match is saved in `localStorage` under `tallytwo.score` after every tap, and the page works offline. English only. The scoring is pure and tested in `src/score/match.ts`; the page is plain DOM in `src/score/main.ts`.
+
 ## Deploy
 
 Every push to `main` runs `.github/workflows/pages.yml`: typecheck, lint, tests and `sim 300`, then a build with `BASE_PATH=/tallytwo/` and `check:sw`, published to GitHub Pages at **https://bouncingbumble.github.io/tallytwo/**. A failed step leaves the live site as it was. `BASE_PATH` only changes the public path; locally and in a native shell it stays `/`.

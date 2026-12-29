@@ -55,11 +55,14 @@ async function fromCache(path) {
   return undefined;
 }
 
-/** Drift (/drift/) is its own page; every other navigation gets the saloon's index. */
+/** Drift (/drift/) and the score pad (/score/) are their own pages; every other navigation gets the saloon's index. */
 function indexFor(pathname) {
-  const drift = PLAN.base + "drift/";
-  const page = drift + "index.html";
-  return (pathname === PLAN.base + "drift" || pathname.startsWith(drift)) && PLAN.core.includes(page) ? page : PLAN.index;
+  for (const name of ["drift", "score"]) {
+    const dir = PLAN.base + name;
+    const page = dir + "/index.html";
+    if ((pathname === dir || pathname.startsWith(dir + "/")) && PLAN.core.includes(page)) return page;
+  }
+  return PLAN.index;
 }
 
 /** A navigation may not be answered with a redirected response; copy it into a plain one. */

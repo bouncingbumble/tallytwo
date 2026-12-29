@@ -1,0 +1,465 @@
+/* The score pad (/score/). The saloon's palette, from phaser/theme.ts. */
+:root {
+  --oak-deep: #241408;
+  --oak: #3e2715;
+  --oak-light: #5c3a20;
+  --amber: #e8a33d;
+  --bone: #f2e8d5;
+  --dust: #c9b08a;
+  --ink: #2a1a0f;
+  --muted: #6b5433;
+  --paper: #e3cc9c;
+  --rye: "Rye", Georgia, "Times New Roman", serif;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--oak-deep);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--bone);
+  font: 17px/1.35 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+#score {
+  min-height: 100dvh;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: linear-gradient(rgba(36, 20, 8, 0.78), rgba(36, 20, 8, 0.78)), var(--wood) 0 0 / 192px;
+  image-rendering: pixelated;
+}
+#score > * {
+  max-width: 520px;
+  margin-inline: auto;
+}
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--rye);
+  font-weight: 400;
+  line-height: 1.15;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--bone);
+  outline-offset: 2px;
+}
+.paper :focus-visible {
+  outline-color: var(--ink);
+}
+
+header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.brand {
+  margin: 0;
+  color: var(--dust);
+  font-size: 15px;
+}
+h1 {
+  color: var(--amber);
+  font-size: 28px;
+}
+.marks {
+  flex: none;
+  width: 108px;
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.marks path {
+  opacity: 0.2;
+}
+.marks .done {
+  opacity: 1;
+}
+
+.panel {
+  padding: 12px;
+  border: 4px solid var(--oak-light);
+  border-radius: 10px;
+  background: var(--oak);
+}
+.felt {
+  background: linear-gradient(rgba(21, 54, 39, 0.86), rgba(21, 54, 39, 0.86)), var(--felt) 0 0 / 96px;
+}
+.row,
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+.row small {
+  display: block;
+  color: var(--dust);
+  font-size: 14px;
+}
+.field span {
+  flex: none;
+  width: 56px;
+  color: var(--dust);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 2px solid var(--oak-light);
+  border-radius: 6px;
+  background: var(--oak-deep);
+}
+.field input::placeholder {
+  color: var(--dust);
+  opacity: 0.75;
+}
+.segs {
+  display: flex;
+  gap: 4px;
+}
+.seg {
+  width: 44px;
+  background: var(--oak-deep);
+}
+.seg[aria-pressed="true"] {
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 700;
+}
+input[type="checkbox"] {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  accent-color: var(--amber);
+}
+.primary {
+  width: 100%;
+  min-height: 50px;
+  background: var(--amber);
+  color: var(--ink);
+  font-family: var(--rye);
+  font-size: 18px;
+}
+.ghost {
+  padding: 0 16px;
+  background: var(--oak);
+  border: 2px solid var(--oak-light);
+}
+.ghostDark {
+  padding: 0 20px;
+  background: none;
+  border: 2px solid var(--ink);
+}
+.rules {
+  padding-top: 14px;
+  color: var(--dust);
+  font-size: 15px;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+.hand.active {
+  border-color: var(--amber);
+  background: rgba(0, 0, 0, 0.28);
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px 8px;
+  background: none;
+  text-align: left;
+}
+.name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who .name {
+  font-weight: 600;
+}
+.line {
+  display: block;
+  min-height: 19px;
+  color: #cfe6c9;
+  font-size: 14px;
+}
+.twos {
+  flex: none;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+}
+.pays {
+  flex: none;
+  min-width: 52px;
+  text-align: right;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.felt .pos {
+  color: #8fd08a;
+}
+.felt .neg {
+  color: #ff9d80;
+}
+.hint {
+  margin: 10px 0 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.key {
+  min-height: 48px;
+  padding: 0;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+.key.out {
+  grid-column: span 2;
+  background: var(--amber);
+  font-size: 16px;
+}
+.key:active:enabled,
+.key[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px #b8372b;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+.cols {
+  display: grid;
+  gap: 14px;
+}
+.cols > * {
+  min-width: 0;
+}
+.paper {
+  align-self: start;
+  padding: 10px 12px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+.paper .pos {
+  color: #22551f;
+  font-weight: 700;
+}
+.paper .neg {
+  color: #8a2c22;
+}
+.paper > p {
+  margin: 8px 0 0;
+  color: #57421f;
+  font-size: 14px;
+  text-align: center;
+}
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  height: 32px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+thead th {
+  font-size: 15px;
+}
+tr > :first-child {
+  width: 54px;
+  padding-left: 0;
+  text-align: left;
+}
+tbody th {
+  color: #57421f;
+  font-weight: 400;
+}
+tbody tr {
+  border-top: 1px solid rgba(42, 26, 15, 0.22);
+}
+.written {
+  cursor: pointer;
+}
+.written > * {
+  height: 44px;
+}
+.written button {
+  padding: 0;
+  width: 44px;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fixing {
+  background: rgba(232, 163, 61, 0.45);
+}
+tfoot tr {
+  border-top: 3px solid var(--ink);
+}
+tfoot > tr > * {
+  height: 44px;
+  font-size: 19px;
+  font-weight: 700;
+}
+tfoot th {
+  font-size: 16px;
+}
+.lead {
+  background: rgba(232, 163, 61, 0.6);
+}
+
+.poster {
+  padding: 18px 16px 16px;
+  border-top: 4px solid var(--amber);
+  text-align: center;
+}
+.poster img {
+  image-rendering: pixelated;
+}
+.poster h2 {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+.poster > p {
+  margin: 4px 0 12px;
+  font-size: 16px;
+}
+.poster ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.poster li {
+  display: flex;
+  gap: 10px;
+  padding: 8px 2px;
+  border-top: 1px solid rgba(42, 26, 15, 0.22);
+}
+.poster li .name {
+  flex: 1;
+}
+
+.deck {
+  margin: 0 0 10px;
+  color: var(--dust);
+  font-size: 15px;
+}
+/* five or six players: one-line hands, so the pad still fits a phone, and a denser ledger */
+.crowd .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.crowd .who .line {
+  flex: none;
+  margin-left: auto;
+}
+.crowd .hand.active .line {
+  display: none;
+}
+.crowd .hint {
+  margin: 6px 0;
+}
+.crowd .paper {
+  padding-inline: 8px;
+}
+.crowd table {
+  font-size: 15px;
+}
+.crowd table :is(th, td) {
+  padding-inline: 2px;
+}
+.crowd tr > :first-child {
+  width: 44px;
+  padding-left: 0;
+}
+.crowd thead tr > th {
+  padding-inline: 1px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+  vertical-align: bottom;
+}
+.crowd tfoot > tr > * {
+  font-size: 15px;
+}
+/* a number is never cut short */
+.crowd td {
+  overflow: visible;
+}
+@media (max-width: 359px) {
+  .crowd table,
+  .crowd tfoot > tr > * {
+    font-size: 13px;
+  }
+}
+
+footer {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+/* a phone on its side, a tablet, a laptop: the pad and the ledger side by side */
+@media (min-width: 720px) {
+  #score:has(.cols) > * {
+    max-width: 980px;
+  }
+  .cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
