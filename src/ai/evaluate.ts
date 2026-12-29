@@ -19,6 +19,10 @@ export const WEIGHTS = {
   fiveBonus: 2.5,
   /** In the endgame, stop feeding cheap singles to a seat about to go out. */
   endgameSingle: 4,
+  /** What it costs to let a seat go out, times the chance this move lets it (goOutRisk). */
+  goOut: 80,
+  /** Hard only: with a seat on its last card, plays this close to the safest one's risk still count as a block. */
+  blockSlack: 0.05,
   /** Hard only: a move nothing unseen can beat is worth this much. */
   safeBonus: 2,
   /** Hard's chance of letting a trick go when taking it would not shorten the hand. */
@@ -40,6 +44,22 @@ export function unseenList(pub: PublicView, hand: readonly Card[]): Card[] {
   const u: Card[] = [];
   for (let v = 0; v < 52; v++) if (!pub.played.has(v) && !hand.includes(v)) u.push(v);
   return u;
+}
+
+/**
+ * The chance that a seat down to one or two cards can go out on top of `move`, summed over those
+ * seats: one card beats a single if it is higher; two cards beat a pair if they are a higher pair.
+ * Any other shape cannot be finished on. `unseen` is what the opponents hold between them.
+ */
+export function goOutRisk(move: Combo, pub: PublicView, unseen: readonly Card[]): number {
+  const n = move.cards.length;
+  if (n > 2 || unseen.length < n) return 0;
+  const seats = pub.counts.filter((c, i) => i !== pub.me && c === n).length;
+  if (!seats) return 0;
+  if (n === 1) return (seats * unseen.filter((v) => v > move.key).length) / unseen.length;
+  let pairs = 0;
+  for (let i = 0; i < unseen.length; i++) for (let j = i + 1; j < unseen.length; j++) if (rank(unseen[i]) === rank(unseen[j]) && Math.max(unseen[i], unseen[j]) > move.key) pairs++;
+  return (seats * pairs) / ((unseen.length * (unseen.length - 1)) / 2);
 }
 
 /** Can anything still out there beat this move? Singles and pairs only. */

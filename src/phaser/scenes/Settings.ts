@@ -13,14 +13,14 @@ import { MATCH_ROUNDS } from "../../engine/state";
 import { serializeLog } from "../../game/appReducer";
 import { COPY } from "../../game/copy";
 import { gameLog } from "../../game/selectors";
-import { allowedDifficulty, canUse } from "../../game/unlock";
+import { allowedDifficulty, allowedSpeed, canUse } from "../../game/unlock";
 import { COPIED_MS, type GameSpeed } from "../../game/timing";
 import type { MotionPref, Volume } from "../../settings/settings";
 import { text } from "../paint";
 import { copyText } from "../services";
 import { CSS, FS_BODY, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
 import { target } from "../probe";
-import { Button, Picker, Slider, Switch } from "../widgets";
+import { Button, Picker, Segmented, Slider, Switch } from "../widgets";
 import { SheetScene } from "./sheet";
 import { openUnlock } from "./Unlock";
 
@@ -53,7 +53,11 @@ const HOUSE_SWITCHES: readonly { key: "bombs" | "winnerLeads" | "strictPass" | "
   { key: "deucesDouble", label: t.deucesDouble, hint: t.deucesDoubleHint },
 ];
 const PICKER_W = 176;
+const SEGMENTS_W = 354;
 const SLIDER_W = 200;
+
+/** Where the sheet was scrolled to when it opened the unlock, for when that closes. */
+let leftAt: Record<string, unknown> | null = null;
 
 export class SettingsScene extends SheetScene {
   constructor() {
@@ -63,6 +67,8 @@ export class SettingsScene extends SheetScene {
   protected build(): number {
     const { settings, game, unlock } = this.app;
     // a purchase while this is open (or a restore) changes the lock and the row: draw again
+    if (leftAt) this.carried = leftAt;
+    leftAt = null;
     this.watch(unlock, () => this.scene.restart({ resumed: true, carry: this.carry() }));
     const c = this.content;
     const w = this.innerW;
@@ -120,7 +126,7 @@ export class SettingsScene extends SheetScene {
     // Full game: what it opens, and Unlock (or that it is)
     const owned = unlock.unlocked;
     row(COPY.unlock.row, COPY.unlock.rowHint, PICKER_W, (x, ry) => {
-      const b = new Button(this, x, ry, PICKER_W, TAP, owned ? COPY.unlock.rowOwned : COPY.unlock.rowOpen, { kind: owned ? "ghost" : "primary", onClick: () => openUnlock(this.app, "settings") });
+      const b = new Button(this, x, ry, PICKER_W, TAP, owned ? COPY.unlock.rowOwned : COPY.unlock.rowOpen, { kind: owned ? "ghost" : "primary", onClick: () => offer() });
       target(this, "settings.unlock", b, { w: PICKER_W, h: TAP });
       return b;
     });
@@ -130,9 +136,39 @@ export class SettingsScene extends SheetScene {
       c.add(n);
       y += Math.round(n.height) - 4 + 6;
     };
+    /** The unlock sheet over this one; coming back finds this one where it was left. */
+    const offer = () => {
+      leftAt = this.carry();
+      openUnlock(this.app, "settings");
+    };
     const redraw = () => this.scene.restart({ resumed: true, carry: this.carry() });
 
-    heading(t.tableRules);
+    heading(t.tableFeel);
+    // Card sharp is part of the full game: shown with a lock, and a tap on it offers the unlock
+    const sharp = canUse(owned, "cardSharp");
+    const levels = DIFFICULTY.map((o) => ({ ...o, locked: o.value === "hard" && !sharp }));
+    row(t.difficulty, undefined, SEGMENTS_W, (x, ry) => {
+      const p = new Segmented(this, x, ry, SEGMENTS_W, levels, allowedDifficulty(opts().difficulty, owned), (v) => settings.setOpts({ difficulty: v }), offer);
+      target(this, "settings.difficulty", p, { w: SEGMENTS_W, h: TAP });
+      return p;
+    });
+    const speeds = GAME_SPEED.map((o) => ({ ...o, locked: o.value === "fast" && !canUse(owned, "fastSpeed") }));
+    row(t.gameSpeed, t.gameSpeedHint, SEGMENTS_W, (x, ry) => {
+      const p = new Segmented(this, x, ry, SEGMENTS_W, speeds, allowedSpeed(opts().gameSpeed, owned), (v) => settings.setOpts({ gameSpeed: v }), offer);
+      target(this, "settings.speed", p, { w: SEGMENTS_W, h: TAP });
+      return p;
+    });
+    row(t.motion, t.motionHint, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, MOTION_PICK, opts().motion, (v) => settings.setOpts({ motion: v })));
+    switchRow(t.hints, t.hintsHint, () => opts().hints, (v) => settings.setOpts({ hints: v }));
+    switchRow(t.flick, t.flickHint, () => opts().flick, (v) => settings.setOpts({ flick: v }));
+    switchRow(t.playButton, t.playButtonHint, () => opts().playButton, (v) => settings.setOpts({ playButton: v }));
+    switchRow(t.sfx, undefined, () => opts().sfx, (v) => settings.setOpts({ sfx: v }));
+    row(`${t.volume} · ${t.volumeMusic}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.music, (v) => setVolume({ music: v })));
+    row(`${t.volume} · ${t.volumeSfx}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.sfx, (v) => setVolume({ sfx: v })));
+
+    // House rules are part of the full game: locked, they show the standard game and a tap offers the unlock
+    const house = canUse(owned, "houseRules");
+    heading(t.houseRules);
     if (game.game !== null && !game.view.daily) note(t.nextMatch);
     // the hint shows the picked order, so a pick draws the sheet again
     row(t.table, t.tableHint(suitOrder(rules().table)), PICKER_W, (x, ry) => {
@@ -144,37 +180,16 @@ export class SettingsScene extends SheetScene {
       return p;
     });
     switchRow(t.straightWrap, t.straightWrapHint, () => rules().straightWrap, (v) => settings.setRules({ straightWrap: v }));
-
-    heading(t.tableFeel);
-    // Card sharp is part of the full game: shown with a lock, and landing on it offers the unlock
-    const sharp = canUse(owned, "cardSharp");
-    const levels = DIFFICULTY.map((o) => ({ ...o, locked: o.value === "hard" && !sharp }));
-    row(t.difficulty, undefined, PICKER_W, (x, ry) => {
-      const p = new Picker(this, x, ry, PICKER_W, levels, allowedDifficulty(opts().difficulty, owned), (v) => settings.setOpts({ difficulty: v }), () => openUnlock(this.app, "settings"));
-      target(this, "settings.difficulty", p, { w: PICKER_W, h: TAP });
-      return p;
-    });
-    row(t.gameSpeed, t.gameSpeedHint, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, GAME_SPEED, opts().gameSpeed, (v) => settings.setOpts({ gameSpeed: v })));
-    row(t.motion, t.motionHint, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, MOTION_PICK, opts().motion, (v) => settings.setOpts({ motion: v })));
-    switchRow(t.hints, t.hintsHint, () => opts().hints, (v) => settings.setOpts({ hints: v }));
-    switchRow(t.swipe, t.swipeHint, () => opts().swipe, (v) => settings.setOpts({ swipe: v }));
-    switchRow(t.flick, t.flickHint, () => opts().flick, (v) => settings.setOpts({ flick: v }));
-    switchRow(t.playButton, t.playButtonHint, () => opts().playButton, (v) => settings.setOpts({ playButton: v }));
-    switchRow(t.sfx, undefined, () => opts().sfx, (v) => settings.setOpts({ sfx: v }));
-    row(`${t.volume} · ${t.volumeMusic}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.music, (v) => setVolume({ music: v })));
-    row(`${t.volume} · ${t.volumeSfx}`, undefined, SLIDER_W, (x, ry) => new Slider(this, x, ry, SLIDER_W, opts().volume.sfx, (v) => setVolume({ sfx: v })));
-
-    // House rules are part of the full game: locked, they show the standard game and a tap offers the unlock
-    const house = canUse(owned, "houseRules");
-    const offer = () => openUnlock(this.app, "settings");
-    heading(t.houseRules);
-    if (!house) note(t.houseLocked);
+    if (!house) {
+      y += 8;
+      note(t.houseLocked);
+    }
     for (const s of HOUSE_SWITCHES) {
       if (house) switchRow(s.label, s.hint, () => rules()[s.key], (v) => settings.setRules({ [s.key]: v } as Partial<RuleConfig>));
       else row(s.label, s.hint, Switch.W, (x, ry) => new Switch(this, x, ry, false, offer), offer);
     }
     const lengths = MATCH_LENGTHS.map((n) => ({ value: n, label: t.roundsLabel(n), locked: !house && n !== MATCH_ROUNDS }));
-    row(t.rounds, undefined, PICKER_W, (x, ry) => new Picker(this, x, ry, PICKER_W, lengths, house ? rules().rounds : MATCH_ROUNDS, (v) => settings.setRules({ rounds: v }), offer));
+    row(t.rounds, undefined, SEGMENTS_W, (x, ry) => new Segmented(this, x, ry, SEGMENTS_W, lengths, house ? rules().rounds : MATCH_ROUNDS, (v) => settings.setRules({ rounds: v }), offer));
 
     heading(t.credits);
     const credits = text(this, 0, y, t.creditLines.join("\n"), { size: FS_MIN, color: CSS.dust, wrap: w, lineHeight: 1.45 });

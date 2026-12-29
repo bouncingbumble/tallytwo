@@ -73,7 +73,7 @@ DAILY CHALLENGE
 Three rounds a day, the same deal for everyone, one try. Climb the Game Center leaderboard and share your score with friends.
 
 MADE FOR THE PHONE
-• Landscape, one thumb: swipe to pick cards, flick up to play
+• Landscape, one thumb: tap to pick cards, flick up to play
 • Fully offline, no internet needed
 • No ads, no account, no personal data collected
 • Three opponent levels: Greenhorn, Regular and Card sharp
@@ -141,7 +141,7 @@ Tally Two：大老二・鋤大D
 每天三局，全世界玩家拿到同一副牌。每天只有一次機會，看看你能贏多少，再把成績分享給朋友。
 
 【為手機而生】
-• 橫向握持，單手就能滑動選牌、往上一推就出牌
+• 橫向握持，單手輕點選牌、往上一推就出牌
 • 完全離線遊玩，不需網路
 • 沒有廣告，不收集任何個人資料
 • 三種對手程度：新手、老手、老千
@@ -224,7 +224,7 @@ Tally Two：锄大地・大老二
 每天三局，全世界玩家拿到同一副牌。每天只有一次机会，冲上 Game Center 排行榜，再把成绩分享给朋友。
 
 【为手机而生】
-• 横向握持，单手就能滑动选牌、往上一推就出牌
+• 横向握持，单手轻点选牌、往上一推就出牌
 • 完全离线游玩，不需网络
 • 没有广告，不收集任何个人数据
 • 三种对手程度：新手、老手、老千
@@ -277,7 +277,7 @@ script needs Pillow and fonttools.
 | # | English | 繁體 | 简体 |
 |---|---|---|---|
 | 1 | Big Two in a Wild West saloon | 西部酒館裡的大老二 | 西部酒馆里的锄大地 |
-| 2 | Swipe to pick, flick to play | 滑動選牌，一推出牌 | 滑动选牌，一推出牌 |
+| 2 | Tap to pick, flick to play | 輕點選牌，一推出牌 | 轻点选牌，一推出牌 |
 | 3 | A new daily deal, the same for everyone | 每日挑戰：人人同一副牌 | 每日挑战：人人同一副牌 |
 
 ## App previews

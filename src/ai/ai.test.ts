@@ -10,7 +10,7 @@ import { DEFAULT_RULES } from "../engine/rules";
 import { publicView } from "../engine/state";
 import { aiTurn } from "./aiTurn";
 import { type Difficulty, chooseMove } from "./choose";
-import { controlSpend, unbeatable, unseenList } from "./evaluate";
+import { controlSpend, goOutRisk, unbeatable, unseenList } from "./evaluate";
 import { getPersonality } from "./getPersonality";
 import { lookahead } from "./lookahead";
 import { legalMoves } from "./moves";
@@ -99,6 +99,35 @@ describe("lookahead (Card sharp)", () => {
     const b = lookahead(pub, hand, [low, high], R, mulberry32(9));
     expect(a).toBe(b);
     expect(lookahead(pub, hand, [low], R, mulberry32(9))).toBe(low);
+  });
+});
+
+describe("stopping a seat about to go out", () => {
+  const pubOf = (hand: Card[], counts: number[], table: string | null) => ({ me: 0, counts: [hand.length, ...counts], lastPlay: table ? classify(parseCards(table), R) : null, passesInRow: 0, played: new Set<Card>(), need3D: false });
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  test("following a single with a seat on one card: the highest single, whoever is playing", () => {
+    const hand = parseCards("5C 7D 9H JS 2S");
+    for (const who of Object.values(PERSONALITIES))
+      for (const d of ["medium", "hard"] as Difficulty[])
+        for (const s of seeds) expect(chooseMove(pubOf(hand, [1, 6, 6], "4D"), hand, who, R, mulberry32(s), d)?.cards).toEqual(parseCards("2S"));
+  });
+
+  test("leading with a seat on one card: a pair it cannot follow, else the highest single", () => {
+    const pair = parseCards("4C 4D 9H");
+    const singles = parseCards("4C 8D KH");
+    for (const s of seeds) {
+      expect(chooseMove(pubOf(pair, [1, 6, 6], null), pair, PERSONALITIES.gambler, R, mulberry32(s), "medium")?.type).toBe("pair");
+      expect(chooseMove(pubOf(singles, [6, 1, 6], null), singles, PERSONALITIES.gambler, R, mulberry32(s), "medium")?.cards).toEqual(parseCards("KH"));
+    }
+  });
+
+  test("goOutRisk: only a seat holding exactly as many cards as the play, only what beats it", () => {
+    const five = classify(parseCards("5C"), R)!;
+    const unseen = parseCards("3D 4D 6D 7D");
+    expect(goOutRisk(five, pubOf([], [1, 6, 6], null), unseen)).toBe(0.5);
+    expect(goOutRisk(five, pubOf([], [2, 6, 6], null), unseen)).toBe(0);
+    expect(goOutRisk(classify(parseCards("5C 5D"), R)!, pubOf([], [2, 6, 6], null), parseCards("3D 3C 6D 6C"))).toBeCloseTo(1 / 6);
   });
 });
 

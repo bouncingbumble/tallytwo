@@ -194,9 +194,6 @@ const BAR_MAX = 8;
 
 const signedNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-/** Where a shared result sends people: public/get.html picks the App Store, Google Play or the web game for whoever taps it. */
-export const STORE_URL = "https://bouncingbumble.github.io/tallytwo/get";
-
 /** The challenge's number, counted like Wordle's: 2026-12-01 is #1. */
 export function dailyNumber(day: string): number {
   const [y, m, d] = day.split("-").map(Number);
@@ -206,7 +203,7 @@ export function dailyNumber(day: string): number {
 /**
  * A finished daily as text to paste into a message: one bar a round (green squares for a round
  * won, red for a round lost, longer for more points), then the place and the score. Emoji and
- * plain text only, so it reads the same in any messaging app, and the link to the app:
+ * plain text only, no link, so it reads the same in any messaging app:
  *
  *     🤠 Tally Two Daily #12
  *
@@ -215,8 +212,6 @@ export function dailyNumber(day: string): number {
  *     🟩🟩🟩🟩🟩🟩 +18
  *
  *     🥇 1st  💰 +46
- *
- *     https://bouncingbumble.github.io/tallytwo/get
  */
 export function shareText(r: DailyResult): string {
   const lines = [`${COPY.share.header} #${dailyNumber(r.day)}`, ""];
@@ -225,6 +220,6 @@ export function shareText(r: DailyResult): string {
     lines.push(`${(s > 0 ? "🟩" : "🟥").repeat(n)} ${signedNum(s)}`);
   }
   const place = r.place ? `${MEDALS[r.place - 1]} ${COPY.places[r.place - 1]}  ` : "";
-  lines.push("", `${place}💰 ${signedNum(r.total)}`, "", STORE_URL);
+  lines.push("", `${place}💰 ${signedNum(r.total)}`);
   return lines.join("\n");
 }

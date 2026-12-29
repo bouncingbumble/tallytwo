@@ -7,7 +7,7 @@ import type { Card, Rng } from "../engine/cards";
 import type { Combo } from "../engine/combos";
 import type { RuleConfig } from "../engine/rules";
 import type { PublicView } from "../engine/state";
-import { WEIGHTS, controlSpend, unbeatable, unseenList } from "./evaluate";
+import { WEIGHTS, controlSpend, goOutRisk, unbeatable, unseenList } from "./evaluate";
 import { partitionCount } from "./partition";
 
 export interface Tuning {
@@ -26,10 +26,14 @@ export interface Ranked {
   after: number;
 }
 
-/** The cheapest few moves of every shape, scored and sorted cheapest first (ties keep move order). */
+/**
+ * The cheapest few moves of every shape, scored and sorted cheapest first (ties keep move order).
+ * Once an opponent is about to go out every single and pair is scored, not just the cheap ones:
+ * the play that stops them is usually the highest.
+ */
 export function rankMoves(pub: PublicView, hand: readonly Card[], moves: readonly Combo[], rules: RuleConfig, tune: Tuning): Ranked[] {
   const endgame = isEndgame(pub);
-  const unseen = tune.count ? unseenList(pub, hand) : null;
+  const unseen = tune.count || endgame ? unseenList(pub, hand) : null;
 
   // Sample the cheapest few of every shape, so five-card hands stay in contention.
   const groups: Record<string, Combo[]> = {};
@@ -37,7 +41,7 @@ export function rankMoves(pub: PublicView, hand: readonly Card[], moves: readonl
   const cand: Combo[] = [];
   for (const k in groups) {
     groups[k].sort((a, b) => a.key - b.key);
-    cand.push(...groups[k].slice(0, WEIGHTS.perType));
+    cand.push(...(endgame && groups[k][0].cards.length <= 2 ? groups[k] : groups[k].slice(0, WEIGHTS.perType)));
   }
 
   const out: Ranked[] = [];
@@ -50,7 +54,8 @@ export function rankMoves(pub: PublicView, hand: readonly Card[], moves: readonl
     let cost = after * 10 + controlSpend(m) * (endgame ? 1 : tune.control) + m.key * WEIGHTS.keyW;
     if (m.cards.length === 5) cost -= WEIGHTS.fiveBonus; // five-card hands unload fastest
     if (endgame && m.cards.length === 1) cost += WEIGHTS.endgameSingle; // stop feeding cheap singles
-    if (unseen && unbeatable(m, unseen)) cost -= WEIGHTS.safeBonus; // card counting
+    if (endgame && unseen) cost += goOutRisk(m, pub, unseen) * WEIGHTS.goOut; // block the seat about to go out
+    if (tune.count && unseen && unbeatable(m, unseen)) cost -= WEIGHTS.safeBonus; // card counting
     out.push({ move: m, cost, after });
   }
   // a stable sort: equal costs keep the order they were found in

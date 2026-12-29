@@ -18,7 +18,7 @@ Thirteen cards each; whoever holds the 3♦ leads the round and must play it. Pl
 
 **Full game.** A one-time $1.99 unlock (App Store non-consumable `tallytwo.fullgame`, bought through the iPhone shell's StoreKit, docs/SHELL.md §5b) that opens Card sharp opponents, the house rules (bombs: a four of a kind or straight flush beats any single or pair; winner leads the next round; pass and you're out until the table clears; deuces cost double; a 4-, 8- or 16-round match), the daily challenge's whole history (without it the record and best days cover the last week) and Past challenges: any of the last 30 days' challenges, played as practice that never touches the record. In a browser there is no store: a dev build, or `?purchases=test` on any build, uses a pretend one ($1.99, always succeeds, "Lock again" to retry). `src/game/unlock.ts`, `unlockStore.ts`, `src/platform/purchase.ts`.
 
-Settings: suit order (Hong Kong, Taiwan, Philippines), wrap-around straights, the house rules, opponents (Greenhorn, Regular, Card sharp), Game speed (slow, normal, fast), Hints (the Hint button), card sounds on or off, music and card-sound volume, motion (auto, full, reduced), swipe to select, flick to play, and the Play button (on by default; always shown while flick to play is off). A first-time player starts on Greenhorn with hints on.
+Settings: suit order (Hong Kong, Taiwan, Philippines), wrap-around straights, the house rules, opponents (Greenhorn, Regular, Card sharp), Game speed (slow, normal, fast), Hints (the Hint button), card sounds on or off, music and card-sound volume, motion (auto, full, reduced), flick to play, and the Play button (on by default; always shown while flick to play is off). A first-time player starts on Greenhorn with hints on.
 
 ## Run it
 
@@ -59,7 +59,7 @@ npm run e2e
 - the title, How to play, Settings, the table and the poster have no text under 11 CSS px and no control under 44x44 CSS px;
 - How to play closes on a tap outside it, Settings on its ✕; Settings from the title shows Done, and a switch flips and is saved to `localStorage`;
 - a tap finishes the deal; `?seed=3` deals 13 cards with your 3♦ leftmost, 96x128 logical px at whole-px rests, in a fan that fits its strip;
-- a swipe selects a range and un-paints on the way back, a swipe from a selected card deselects, and a flick plays the selected 3♦;
+- a wobbly tap still selects, a sideways drag moves a card, and an upward drag plays the 3♦;
 - a lost WebGL context pauses the table and a restored one draws again;
 - the rest of the round (played through the store, without think delays) scores with deltas summing to zero, and Next round deals round 2;
 - no console errors or warnings. Playwright's Chromium cannot decode AAC, so the game is silent there and its "audio: … dropped" warnings are not counted.

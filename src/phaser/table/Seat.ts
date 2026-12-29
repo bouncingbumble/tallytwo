@@ -13,15 +13,12 @@
  * - at one card a red LAST CARD tag hangs on the portrait (words as well as colour).
  */
 import Phaser from "phaser";
-import type { Card } from "../../engine/cards";
 import type { GameState } from "../../engine/state";
 import { COPY } from "../../game/copy";
 import { type TableEvents, portraitFor } from "../../game/selectors";
 import type { Bark } from "../../game/store";
-import { EASE, MOTION, ROUND_END, TURN } from "../../game/timing";
-import { PLAY_CARD_H, PLAY_CARD_W } from "../../render/scale";
+import { EASE, MOTION, TURN } from "../../game/timing";
 import { FACE_ASPECT, type Rect } from "../../render/tableLayout";
-import { poolOf } from "../cardPool";
 import { pop, wobble } from "../fx";
 import { BARK_ANIM_MS, ms, reducedMotion } from "../motion";
 import { markDirty } from "../onDemand";
@@ -72,9 +69,6 @@ function geoFor(w: number, h: number): Geo {
   const infoX = 4 + faceW + 6;
   return { faceW, faceH, faceCx: 4 + faceW / 2, faceCy: h / 2, infoX, infoY: 0, infoW: w - infoX - 6 };
 }
-/** The losers' leftover cards on Greenhorn: play-size cards at this scale, at most this far apart. */
-const LEFTOVER_SCALE = 0.56;
-const LEFTOVER_STEP = 18;
 /** How far the portrait lunges toward the felt as the seat plays. */
 const LUNGE = 4;
 /** The thinking dots: three, this big, this far apart, in the badge's bottom-right corner. */
@@ -108,7 +102,6 @@ export class SeatView extends Phaser.GameObjects.Container {
   /** While the deal runs: the cards that have reached this seat so far (the count shows this, not the hand). */
   #dealt: number | null = null;
   #g: GameState | null = null;
-  #leftovers: Phaser.GameObjects.Container | null = null;
 
   constructor(scene: Phaser.Scene, seat: number, r: Rect) {
     super(scene, r.x, r.y);
@@ -391,37 +384,6 @@ export class SeatView extends Phaser.GameObjects.Container {
     this.#dealt = n;
     this.setAlpha(n === 0 ? 0.55 : 1);
     if (this.#g) this.#layoutInfo(this.#g);
-  }
-
-  /**
-   * The round is over and this seat lost with `cards` still held (Greenhorn only,
-   * selectors.revealLeftovers): they come out of the portrait face-up and fan across the badge,
-   * one after another, and stay until the poster covers the table.
-   */
-  revealLeftovers(cards: readonly Card[], delay: number): void {
-    const scene = this.scene;
-    if (this.#leftovers) {
-      poolOf(scene).giveAll(this.#leftovers);
-      this.#leftovers.destroy();
-    }
-    const w = Math.round(PLAY_CARD_W * LEFTOVER_SCALE);
-    const h = Math.round(PLAY_CARD_H * LEFTOVER_SCALE);
-    const geo = this.#geo;
-    const room = geo.infoW - w;
-    const step = cards.length > 1 ? Math.max(4, Math.min(LEFTOVER_STEP, Math.floor(room / (cards.length - 1)))) : 0;
-    const fan = scene.add.container(geo.infoX, this.r.h - h / 2 - 3);
-    this.#leftovers = fan;
-    this.add(fan);
-    cards.forEach((card, i) => {
-      const c = poolOf(scene).take(card, PLAY_CARD_W, PLAY_CARD_H, i * step + w / 2, 0).setScale(LEFTOVER_SCALE);
-      fan.add(c);
-      const d = ms(MOTION.emphasis);
-      if (!d) return;
-      // out of the portrait: small and turned, then to its place in the fan
-      const x = c.x;
-      c.setPosition(geo.faceCx - geo.infoX, geo.faceCy - fan.y).setScale(0.1).setAngle(-12).setAlpha(0);
-      scene.tweens.add({ targets: c, x, y: 0, scale: LEFTOVER_SCALE, angle: 0, alpha: 1, delay: delay + i * ROUND_END.revealStaggerMs, duration: d, ease: EASE.land });
-    });
   }
 
   /** The portrait's centre, absolute logical px: where this seat's plays fly from. */

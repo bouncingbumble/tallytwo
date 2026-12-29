@@ -26,7 +26,7 @@ async function record(browser, lang) {
   mkdirSync(dir, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 443 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  await page.addInitScript(() => localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "fast", hints: false, swipeHintSeen: true } })));
+  await page.addInitScript(() => localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "fast", hints: false } })));
   await page.clock.install();
   await page.goto(`${base}/?lang=${lang}&seed=${SEED}`);
   for (let i = 0; i < 300 && !(await probe(page)).targets["title.deal"]?.visible; i++) await sleep(100);

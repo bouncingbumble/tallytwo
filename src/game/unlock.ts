@@ -6,23 +6,28 @@
  *
  * Free: the regular game against Greenhorn and Regular opponents, and today's daily challenge.
  * Unlocked: Card sharp opponents, the daily history beyond the last week, past days'
- * challenges (the archive) and the house rules. The regional table rules are free.
+ * challenges (the archive), the paid house rules, Fast game speed and the other players' cards at
+ * the end of a round. The suit order and wrap-around straights are free.
  */
 import type { Difficulty } from "../ai/choose";
 import { type RuleConfig, withoutHouseRules } from "../engine/rules";
+import type { GameSpeed } from "./timing";
 
 export const PRODUCT_ID = "tallytwo.fullgame";
 export const UNLOCK_KEY = "tallytwo.unlock";
 /** The daily record shows this many days (today included) without the unlock. */
 export const FREE_HISTORY_DAYS = 7;
 
-export type Feature = "cardSharp" | "dailyHistory" | "dailyArchive" | "houseRules";
+export type Feature = "cardSharp" | "dailyHistory" | "dailyArchive" | "houseRules" | "fastSpeed" | "roundHands";
 
 /** Whether `feature` can be used. Everything is behind the one unlock. */
 export const canUse = (unlocked: boolean, _feature: Feature): boolean => unlocked;
 
 /** The opponents actually faced: Card sharp without the unlock plays as Regular (a stored "hard" from before). */
 export const allowedDifficulty = (d: Difficulty, unlocked: boolean): Difficulty => (d === "hard" && !canUse(unlocked, "cardSharp") ? "medium" : d);
+
+/** The game speed actually played: Fast without the unlock runs at Normal. */
+export const allowedSpeed = (s: GameSpeed, unlocked: boolean): GameSpeed => (s === "fast" && !canUse(unlocked, "fastSpeed") ? "normal" : s);
 
 /** The rules actually played: stored house rules wait, switched off, until the unlock is bought. */
 export const allowedRules = (r: RuleConfig, unlocked: boolean): RuleConfig => (canUse(unlocked, "houseRules") ? r : withoutHouseRules(r));

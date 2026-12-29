@@ -1,5 +1,5 @@
 /**
- * Share today's daily challenge: the result as emoji text with the store link (game/daily.ts
+ * Share today's daily challenge: the result as emoji text (game/daily.ts
  * shareText). The iPhone and Android apps show their native share sheet; a browser with the Web Share API shows
  * its own; anything else copies the text and the button says Copied! (or that the copy failed).
  */

@@ -8,7 +8,7 @@ import { type Action, DEFAULT_SEATS, deal, reduce } from "../engine/reducer";
 import { DEFAULT_RULES, type RuleConfig } from "../engine/rules";
 import { handsScore } from "../engine/scoring";
 import { type GameState, MATCH_ROUNDS, type PlayRecord, type Player, needThreeD, publicView } from "../engine/state";
-import { type Difficulty, chooseMove } from "../ai/choose";
+import { chooseMove } from "../ai/choose";
 import { getPersonality } from "../ai/getPersonality";
 import { legalMoves } from "../ai/moves";
 import { PERSONALITIES } from "../ai/personalities";
@@ -189,13 +189,6 @@ const scoreOf = (g: GameState): number[] =>
 
 /** The seat that emptied its hand: the turn stays there after roundover. */
 export const roundWinner = (g: GameState | null): number | null => (g && g.phase !== "playing" ? g.turn : null);
-
-/**
- * The opponents whose leftover cards are turned face-up when a round ends: on Greenhorn only,
- * the AI seats still holding cards, so a learner sees what the penalty was made of. Regular and Card sharp keep their hands hidden. Empty while the round is live.
- */
-export const revealLeftovers = (g: GameState | null, difficulty: Difficulty): number[] =>
-  g && g.phase === "roundover" && difficulty === "easy" ? g.players.flatMap((p, i) => (p.kind === "ai" && p.hand.length > 0 ? [i] : [])) : [];
 
 /** A regular match is this many rounds; there is no setting for it (a daily challenge is 3). */
 export const ROUNDS_PER_MATCH = MATCH_ROUNDS;

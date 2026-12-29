@@ -19,7 +19,7 @@ import { DailyStore } from "./game/dailyStore";
 import { keepMatch } from "./game/matchSave";
 import { lunarNewYear } from "./game/season";
 import { GameStore, type ShellPort } from "./game/store";
-import { allowedDifficulty, allowedRules } from "./game/unlock";
+import { allowedDifficulty, allowedRules, allowedSpeed } from "./game/unlock";
 import { UnlockStore } from "./game/unlockStore";
 import { bridge, bridgeShell, sendMilestones } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
@@ -28,12 +28,13 @@ import { workerThink } from "./platform/think";
 import { env, installEnv } from "./platform/env";
 import { installRotateGate } from "./platform/rotateGate";
 import { install, watchInstall } from "./platform/install";
+import { hideSplash, removeSplash, splashLetters } from "./platform/splash";
 import { registerOffline, updates } from "./platform/offline";
 import { purchasePortFor } from "./platform/purchase";
 import { webStorage } from "./platform/webStorage";
 import { guardContext } from "./phaser/contextLoss";
 import { direct } from "./phaser/director";
-import { bindMotion } from "./phaser/motion";
+import { bindMotion, reducedMotion } from "./phaser/motion";
 import { setCardTable } from "./phaser/cards";
 import { markDirty, renderOnDemand } from "./phaser/onDemand";
 import { installPerf, perfEnabled } from "./phaser/perf";
@@ -64,7 +65,7 @@ function readSeed(): number | undefined {
 
 function boot(): void {
   // start the Rye download now, alongside the image loads, not after them (BootScene waits for it)
-  void document.fonts.load('26px "Rye"').catch(() => {});
+  void document.fonts.load('26px "Rye"').then(splashLetters, () => {});
   installEnv();
   installRotateGate();
   const audio = new WebAudio();
@@ -80,8 +81,8 @@ function boot(): void {
   // the full game unlock: the iPhone app's App Store, a test store in development (?purchases=test), or none
   const unlock = new UnlockStore(storage, purchasePortFor(bridge, import.meta.env.DEV, location.search));
   void unlock.hydrate();
-  // Card sharp is part of the unlock: a stored "hard" plays as Regular until it is bought
-  const pick = () => ({ gameSpeed: settings.opts.gameSpeed, difficulty: allowedDifficulty(settings.opts.difficulty, unlock.unlocked) });
+  // Card sharp and Fast are part of the unlock: stored, they play as Regular and Normal until it is bought
+  const pick = () => ({ gameSpeed: allowedSpeed(settings.opts.gameSpeed, unlock.unlocked), difficulty: allowedDifficulty(settings.opts.difficulty, unlock.unlocked) });
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
   // a regular match's end also goes to Game Center and may ask for a rating (game/milestones.ts)
@@ -163,7 +164,8 @@ function boot(): void {
   // A throw inside a scene carries no CrashReport: show it on the error sheet instead of a frozen canvas.
   window.addEventListener("error", (e) => fault.set(e.error instanceof Error ? e.error : new Error(String(e.message))));
   phaser.events.on(Phaser.Core.Events.PRE_STEP, () => clock.pump(performance.now()));
-  phaser.events.once("booted", () => {
+  // the scenes start once the splash has had its moment, so no opponent plays behind it
+  phaser.events.once("booted", () => hideSplash(reducedMotion(), () => {
     sizeGame(phaser);
     phaser.scene.stop("Boot");
     guardContext(phaser);
@@ -173,7 +175,7 @@ function boot(): void {
     if (perfEnabled()) installPerf(phaser, { store: game });
     for (const src of [game, settings, sheet, fault, env.fit, env.insets, env.upright]) src.subscribe(markDirty);
     bridge.send("ready", {});
-  });
+  }));
 
   // the e2e hook (e2e/play.mjs), dev builds only
   if (import.meta.env.DEV) {
@@ -197,5 +199,6 @@ function boot(): void {
   }
 }
 
+if (isAssetsPage) removeSplash();
 if (isAssetsPage) void import("./assetsPage").then((m) => m.renderAssetsPage(document.getElementById("root")!));
 else boot();

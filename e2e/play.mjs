@@ -14,8 +14,8 @@
 // the full game sheet, Settings, the table and the
 // poster; Settings opened from the title shows Done (not Quit game) and a switch is saved to
 // localStorage; a tap skips the deal; ?seed=3 deals seat 0 the 3♦ leftmost in a 13-card fan of
-// 96x128 cards at whole logical px; a swipe paints a selection and a swipe from a selected card
-// clears it; a flick plays the selected 3♦; a lost WebGL context pauses the table and a restored
+// 96x128 cards at whole logical px; a wobbly tap selects, a sideways drag moves
+// a card and selects nothing; a flick plays the unselected 3♦; a lost WebGL context pauses the table and a restored
 // one draws again. The rest of the round is played through the store (no think delays), the
 // poster's deltas sum to zero, and Next round deals round 2. No console errors or warnings
 // (Playwright's Chromium cannot decode AAC, so "audio: ... dropped" warnings are not counted).
@@ -143,15 +143,19 @@ async function titleScreens(page, dev, k) {
   await tap(page, "daily.close", k);
   note(dev, "the daily challenge sheet opens from the title, offers today's, and its ✕ closes it", (await until(() => sheet(page), (v) => v === "none")) === "none");
 
-  // Card sharp is part of the full game: stepping onto it offers the unlock, and the level does not change
+  // Card sharp is part of the full game: a tap on it offers the unlock, and the level does not change
   await tap(page, "title.settings", k);
   await waitTarget(page, "settings.difficulty");
   await sleep(300);
   const level0 = await page.evaluate(() => window.__tally.settings.opts.difficulty);
-  for (let i = 0; i < 3 && (await sheet(page)) === "settings"; i++) {
-    await tap(page, "settings.difficulty", k);
-    await sleep(150);
-  }
+  const seg = (await probe(page)).targets["settings.difficulty"];
+  const tapSegment = (i) => page.mouse.click((seg.x + (seg.w * (i + 0.5)) / 3) * k, (seg.y + seg.h / 2) * k);
+  await tapSegment(0);
+  note(dev, "a tap on Greenhorn picks it", (await until(() => page.evaluate(() => window.__tally.settings.opts.difficulty), (v) => v === "easy")) === "easy");
+  await tapSegment(2);
+  await until(() => sheet(page), (v) => v === "unlock");
+  await waitTarget(page, "unlock.later");
+  await sleep(400); // the sheet's slide in
   const level1 = await page.evaluate(() => window.__tally.settings.opts.difficulty);
   note(dev, `Card sharp without the unlock opens it (${level0} -> ${level1}, never hard)`, (await sheet(page)) === "unlock" && level1 !== "hard");
   await tap(page, "unlock.later", k);
@@ -161,17 +165,17 @@ async function titleScreens(page, dev, k) {
   await until(() => sheet(page), (v) => v === "none");
 
   await tap(page, "title.settings", k);
-  await waitTarget(page, "settings.switch.Straights may wrap");
+  await waitTarget(page, "settings.switch.Hints");
   await sleep(300);
   await checkSizes(page, dev, "settings", k);
   const targets = (await probe(page)).targets;
   note(dev, "Settings from the title shows Done, not Quit game", !!targets["settings.done"] && !targets["settings.back"]);
-  const before = await page.evaluate(() => window.__tally.settings.rules.straightWrap);
-  await tap(page, "settings.switch.Straights may wrap", k);
-  const after = await until(() => page.evaluate(() => window.__tally.settings.rules.straightWrap), (v) => v !== before);
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tallytwo.settings") ?? "{}").rules?.straightWrap);
+  const before = await page.evaluate(() => window.__tally.settings.opts.hints);
+  await tap(page, "settings.switch.Hints", k);
+  const after = await until(() => page.evaluate(() => window.__tally.settings.opts.hints), (v) => v !== before);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tallytwo.settings") ?? "{}").opts?.hints);
   note(dev, `a switch flips (${before} -> ${after}) and is saved to localStorage (${stored})`, before !== after && stored === after);
-  await tap(page, "settings.switch.Straights may wrap", k);
+  await tap(page, "settings.switch.Hints", k);
   await tap(page, "settings.close", k);
   note(dev, "the ✕ closes Settings", (await until(() => sheet(page), (v) => v === "none")) === "none");
 }
@@ -194,23 +198,25 @@ async function dealAndHand(page, dev, k) {
   note(dev, `the fan steps ${step} logical px (>= 34) and fits its strip`, step >= 34 && hand[0].x >= fan.x && hand.at(-1).x + 96 <= fan.x + fan.w);
   await checkSizes(page, dev, "table", k);
 
-  // a swipe across three cards selects three; sliding back one un-paints it
+  // a tap that wobbles still selects, and again puts it back
   const at = (i) => hand[i].x + 10;
   const y = hand[0].y + 100;
-  const mid = await gesture(page, k, [[at(0), y], [at(2), y], [at(1), y]], 1);
-  const sel = await until(() => selection(page), (s) => s.length === 2);
-  note(dev, `a swipe selects ${mid.length} across three cards, ${sel.length} after sliding back`, mid.length === 3 && sel.length === 2);
-  await gesture(page, k, [[at(0), y], [at(1), y]]);
-  note(dev, "a swipe from a selected card deselects", (await until(() => selection(page), (s) => s.length === 0)).length === 0);
+  await gesture(page, k, [[at(1), y], [at(1) + 6, y - 6]]);
+  note(dev, "a wobbly tap selects the card", (await until(() => selection(page), (s) => s.length === 1))[0] === hand[1].value);
+  await page.mouse.click(at(1) * k, y * k);
+  note(dev, "a second tap puts it back", (await until(() => selection(page), (s) => s.length === 0)).length === 0);
 
-  // a flick: tap the 3♦ (a legal opening lead), then drag it up onto the felt
-  await page.mouse.click(at(0) * k, y * k);
-  await until(() => page.evaluate(() => window.__tally.store.view.exact !== null), Boolean);
-  await sleep(300); // the selected card's lift
-  const lifted = (await probe(page)).table.hand[0];
-  await gesture(page, k, [[lifted.x + 10, lifted.y + 80], [lifted.x + 10, lifted.y + 20], [lifted.x + 10, lifted.y - 40]]);
+  // a sideways drag moves the card, and selects nothing on the way
+  const step2 = hand[1].x - hand[0].x;
+  await gesture(page, k, [[at(4), y], [at(4) + 2 * step2, y]]);
+  const moved = await until(() => probe(page).then((q) => q.table.hand.map((c) => c.value)), (h) => h[6] === hand[4].value);
+  note(dev, "a sideways drag moves a card two places and selects nothing", moved[6] === hand[4].value && (await selection(page)).length === 0);
+  await sleep(300);
+
+  // a flick: drag the 3♦ (a legal opening lead) straight up onto the felt, with no tap first
+  await gesture(page, k, [[at(0), y], [at(0), y - 60], [at(0), y - 120]]);
   const g2 = await until(() => game(page), (g) => g.history > 0);
-  note(dev, `a flick plays the selected 3♦ (${g2.counts[0]} cards left)`, g2.history > 0 && g2.counts[0] === 12);
+  note(dev, `a flick plays the 3♦ (${g2.counts[0]} cards left)`, g2.history > 0 && g2.counts[0] === 12);
 }
 
 /** A lost WebGL context pauses the table; on restore it unpauses and draws a real frame. */
@@ -278,8 +284,9 @@ async function runProfile(browser, { name, ...ctxOpts }) {
   page.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(m.type() + ": " + m.text());
   });
-  await page.addInitScript(() => localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "fast", hints: true, swipeHintSeen: true } })));
+  await page.addInitScript(() => localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "fast", hints: true } })));
   await page.goto(`${base}/?seed=3`);
+  await page.waitForFunction(() => window.__tally && window.__tally.phaser.isBooted, null, { timeout: 30000 });
   await waitTarget(page, "title.deal", 30000);
   const k = ctxOpts.viewport.height / LOGICAL_H;
   try {

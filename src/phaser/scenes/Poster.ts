@@ -21,7 +21,10 @@ import { seedFor } from "../../game/daily";
 import { shareToday } from "../share";
 import { newSeed } from "../../game/seeds";
 import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows, seatName } from "../../game/selectors";
-import { allowedRules } from "../../game/unlock";
+import { allowedRules, canUse } from "../../game/unlock";
+import type { GameState } from "../../engine/state";
+import { PLAY_CARD_H, PLAY_CARD_W } from "../../render/scale";
+import { CardView } from "../cards";
 import { EASE, MOTION, POSTER } from "../../game/timing";
 import { art } from "../art";
 import { pop } from "../fx";
@@ -29,9 +32,10 @@ import { ms } from "../motion";
 import { painted, roundRect, text } from "../paint";
 import { C, CSS, FS_BODY, FS_EM, FS_MIN, TAP, WESTERN } from "../theme";
 import { target } from "../probe";
-import { Button, blocker, cover } from "../widgets";
+import { Button, blocker, cover, sheetPanel } from "../widgets";
 import { signed } from "../table/Seat";
 import { BaseScene } from "./base";
+import { openUnlock } from "./Unlock";
 
 const PAD = 16;
 /** The paper comes in turned this far (degrees) and settles square. */
@@ -140,7 +144,7 @@ export class PosterScene extends BaseScene {
     const cols = [0, rightW * 0.48, rightW * 0.7, rightW];
     const heads = [COPY.poster.player, COPY.poster.cards, COPY.poster.round, COPY.poster.tally];
     const rowH = 32;
-    const tableH = 22 + rows.length * rowH;
+    const tableH = 22 + rows.length * rowH + 10 + TAP;
     let ty = top + Math.max(0, Math.floor((ly - top - tableH) / 2));
     heads.forEach((hd, i) => layer.add(text(this, tx + cols[i], ty, hd, { size: FS_MIN, color: CSS.paperMuted, bold: true }).setOrigin(i === 0 ? 0 : 1, 0)));
     ty += 22;
@@ -163,8 +167,22 @@ export class PosterScene extends BaseScene {
       ty += rowH;
     }
 
+    // under the table: the cards the others were left holding (part of the full game)
+    const handsW = Math.min(rightW, 240);
+    const handsY = ty + 10;
+    const handsLabel = () => (canUse(unlock.unlocked, "roundHands") ? COPY.poster.hands : `${COPY.poster.hands} 🔒`);
+    const hands = new Button(this, tx + Math.floor((rightW - handsW) / 2), handsY, handsW, TAP, handsLabel(), {
+      kind: "ghostDark",
+      size: FS_BODY,
+      onClick: () => (canUse(unlock.unlocked, "roundHands") ? this.#showHands(g) : openUnlock(this.app, "none")),
+      onDisabledTap: () => this.#finish(),
+    });
+    layer.add(hands);
+    target(this, "poster.hands", hands, { w: handsW, h: TAP }, () => hands.enabled);
+    this.watch(unlock, () => hands.setLabel(handsLabel()));
+
     // buttons across the bottom; asleep until the numbers are in, and they lift the poster off first
-    const by = Math.max(ly, ty) + 16;
+    const by = Math.max(ly, handsY + TAP) + 12;
     const bw = Math.floor((inner - 8) / 2);
     const go = (a: () => void) => () => this.#leave(a);
     // a tap on a button that is still asleep finishes the count too (it does not act)
@@ -198,6 +216,7 @@ export class PosterScene extends BaseScene {
       target(this, "poster.next", primary, { w: bw, h: TAP }, () => primary.enabled);
       target(this, "poster.quit", quit, { w: inner - bw - 8, h: TAP }, () => quit.enabled);
     }
+    this.#buttons.push(hands);
     const ph = by + TAP + 14 + PAD;
 
     // the paper: a colour under a dot grid and a gradient, two pins; centred, so it turns about its middle
@@ -300,6 +319,41 @@ export class PosterScene extends BaseScene {
     }
     for (const b of this.#buttons) b.setEnabled(true);
     this.#buttons[0]?.nudge();
+  }
+
+  /** The cards each opponent was left holding, face up over the poster; a tap anywhere puts them away. */
+  #showHands(g: GameState): void {
+    const { W, H } = this;
+    const seats = g.players.map((_, i) => i).filter((i) => i !== HUMAN && g.players[i].hand.length > 0);
+    const rowH = PLAY_CARD_H + 14;
+    const w = Math.min(680, W - 32);
+    const h = 52 + seats.length * rowH + 40;
+    const x = Math.floor((W - w) / 2);
+    const y = Math.floor((H - h) / 2);
+    const zone = blocker(this, W, H);
+    const box = this.add.container(0, 0, [cover(this, W, H), sheetPanel(this, x, y, w, h)]);
+    box.add(text(this, W / 2, y + 12, COPY.poster.hands, { size: 24, font: WESTERN, color: CSS.amber, align: "center" }).setOrigin(0.5, 0));
+    const nameW = 176;
+    const fanW = w - nameW - 32;
+    seats.forEach((seat, i) => {
+      const p = g.players[seat];
+      const ry = y + 52 + i * rowH;
+      const key = portraitFor(p);
+      if (key) box.add(art(this, x + 16, ry + 10, key, 72, 78));
+      box.add(text(this, x + 96, ry + 24, seatName(p), { size: FS_BODY, color: CSS.bone, wrap: nameW - 88 }));
+      const step = p.hand.length > 1 ? Math.min(PLAY_CARD_W + 4, (fanW - PLAY_CARD_W) / (p.hand.length - 1)) : 0;
+      p.hand.forEach((c, j) => box.add(new CardView(this, Math.round(x + nameW + 16 + j * step) + PLAY_CARD_W / 2, ry + PLAY_CARD_H / 2, c, PLAY_CARD_W, PLAY_CARD_H)));
+    });
+    box.add(text(this, W / 2, y + h - 34, COPY.poster.handsClose, { size: FS_MIN, color: CSS.dust, align: "center" }).setOrigin(0.5, 0));
+    target(this, "poster.handsOpen", box, { w: W, h: H });
+    if (ms(MOTION.uiIn)) {
+      box.setAlpha(0);
+      this.tweens.add({ targets: box, alpha: 1, duration: ms(MOTION.uiIn), ease: EASE.fadeIn });
+    }
+    zone.once("pointerup", () => {
+      box.destroy();
+      zone.destroy();
+    });
   }
 
   /** A button was pressed: the poster lifts away, then it acts. Once only. */

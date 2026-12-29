@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { memoryStorage } from "../settings/storage";
 import { DEFAULT_RULES, withRules } from "../engine/rules";
-import { LOCKED, type PurchasePort, UNLOCK_KEY, allowedDifficulty, allowedRules, canUse, parseUnlock, reconcile, serializeUnlock } from "./unlock";
+import { LOCKED, type PurchasePort, UNLOCK_KEY, allowedDifficulty, allowedRules, allowedSpeed, canUse, parseUnlock, reconcile, serializeUnlock } from "./unlock";
 import { UnlockStore } from "./unlockStore";
 
 test("everything is behind the one unlock; a stored Card sharp plays as Regular until it is bought", () => {
@@ -19,6 +19,12 @@ test("house rules play only with the unlock; the table's suit order and wrap are
   const house = withRules({ bombs: true, rounds: 4, table: "tw", straightWrap: true });
   expect(allowedRules(house, true)).toBe(house);
   expect(allowedRules(house, false)).toEqual({ ...DEFAULT_RULES, table: "tw", straightWrap: true });
+});
+
+test("Fast plays as Normal until the unlock; Slow and Normal are free", () => {
+  expect(allowedSpeed("fast", false)).toBe("normal");
+  expect(allowedSpeed("fast", true)).toBe("fast");
+  expect(allowedSpeed("slow", false)).toBe("slow");
 });
 
 test("parseUnlock: round-trips, and anything malformed is locked", () => {

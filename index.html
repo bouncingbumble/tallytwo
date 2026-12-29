@@ -11,10 +11,31 @@
     <link rel="apple-touch-icon" href="%BASE_URL%icons/icon-192.png" />
     <link rel="icon" type="image/png" href="%BASE_URL%icons/icon-192.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="stylesheet" href="/src/styles/splash.css" />
     <title>Tally Two</title>
   </head>
   <body>
     <div id="root"></div>
+    <!-- The splash: up from the first paint, gone once the game has loaded (src/platform/splash.ts). -->
+    <div id="splash" aria-hidden="true">
+      <div class="floor"></div>
+      <div class="stage">
+        <div class="name">Tally Two</div>
+        <div class="glow"></div>
+        <img class="" src="/src/assets/sprites/sign_saloon.png" alt="" style="--x: 275; --y: 230; --w: 90" />
+        <img class="" src="/src/assets/sprites/sconce.png" alt="" style="--x: 166; --y: 190; --w: 38" />
+        <img class="" src="/src/assets/sprites/sconce_silver.png" alt="" style="--x: 436; --y: 190; --w: 38" />
+        <img class="closed" src="/src/assets/sprites/doors_closed.png" alt="" style="--x: 227; --y: 68; --w: 186" />
+        <img class="ajar" src="/src/assets/sprites/doors_ajar.png" alt="" style="--x: 227; --y: 68; --w: 186" />
+        <img class="open" src="/src/assets/sprites/doors_open.png" alt="" style="--x: 227; --y: 68; --w: 186" />
+        <img class="" src="/src/assets/sprites/piano.png" alt="" style="--x: 60; --y: 68; --w: 96" />
+        <img class="" src="/src/assets/sprites/barrel.png" alt="" style="--x: 172; --y: 68; --w: 48" />
+        <img class="" src="/src/assets/sprites/stool.png" alt="" style="--x: 424; --y: 68; --w: 31" />
+        <img class="" src="/src/assets/sprites/plant.png" alt="" style="--x: 470; --y: 68; --w: 40" />
+        <img class="" src="/src/assets/sprites/chips_pile.png" alt="" style="--x: 526; --y: 68; --w: 94" />
+        <div class="deal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

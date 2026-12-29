@@ -191,14 +191,8 @@ export const COPIED_MS = 1500;
  * motion: reduced motion does not change them.
  */
 export const GESTURE = {
-  /** A press held still this long picks the card up to rearrange. */
-  holdMs: 180,
-  /** Held still this much longer after the pick-up, the card grows to a peek. */
-  peekMs: 400,
-  /** The select sound plays at most this often while a swipe paints cards. */
-  paintSfxMs: 40,
-  /** The one-time "swipe to pick several" coach mark goes away by itself after this. */
-  coachMs: 4000,
+  /** A press held still this long grows the card to a peek; letting go of a peek changes nothing. */
+  peekMs: 550,
 } as const;
 
 /**
@@ -221,21 +215,13 @@ export const DEAL = {
 export const dealTotalMs = (cards = 52, hand = 13): number => (cards - 1) * DEAL.staggerMs + DEAL.flyMs + (hand - 1) * DEAL.flipStaggerMs + DEAL.flipMs;
 
 /**
- * The round's end: the winning card lands, holds, and slaps down; then, on Greenhorn, the
- * losers' leftover cards fan out face-up over their badges until the poster.
+ * The round's end: the winning card lands, holds, and slaps down.
  */
 export const ROUND_END = {
   /** After the last play lands, before the slap. */
   holdMs: 300,
   /** The slap: the winning cards grow and come down; its impact on the felt runs about 3x this. */
   slapMs: 220,
-  /** Each leftover card turns over this long after the one before it. */
-  revealStaggerMs: 40,
-  /**
-   * On Greenhorn, with leftovers to show, the poster waits this much longer (fixed, not paced by
-   * Game speed: it is reading time). The store adds it to the round-over wait.
-   */
-  revealHoldMs: 1500,
 } as const;
 
 /**

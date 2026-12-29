@@ -7,7 +7,7 @@ import { manualClock } from "./clock";
 import { HUMAN } from "./selectors";
 import { GameStore } from "./store";
 import { SEAT_PAN } from "../audio/sfxTable";
-import { ROUND_END, ROUND_OVER_MS, paced, playLandMs } from "./timing";
+import { ROUND_OVER_MS, paced, playLandMs } from "./timing";
 
 const make = () => {
   const clock = manualClock();
@@ -52,7 +52,7 @@ test("a whole round plays out with the human always passing, and scores itself",
   expect(store.game!.totals.reduce((a, b) => a + b, 0)).toBe(0);
 });
 
-test("round over -> poster: landing + the paced wait, plus ROUND_END.revealHoldMs on Greenhorn (the leftovers are shown)", () => {
+test("round over -> poster: landing + the paced wait, the same on Greenhorn (nobody's cards are shown first)", () => {
   for (const difficulty of ["medium", "easy"] as const) {
     const clock = manualClock();
     const store = new GameStore({ audio: silentAudio, clock, random: () => 0.5, opts: { gameSpeed: "normal", difficulty } });
@@ -73,11 +73,9 @@ test("round over -> poster: landing + the paced wait, plus ROUND_END.revealHoldM
     }
     const g = store.game!;
     const last = g.history.at(-1)!;
-    const reveal = difficulty === "easy" && g.players.some((p, i) => i !== g.turn && p.kind === "ai" && p.hand.length > 0) ? ROUND_END.revealHoldMs : 0;
-    const expected = playLandMs(last.cards.length) + paced(g.turn === HUMAN ? ROUND_OVER_MS.human : ROUND_OVER_MS.ai, "normal") + reveal;
+    const expected = playLandMs(last.cards.length) + paced(g.turn === HUMAN ? ROUND_OVER_MS.human : ROUND_OVER_MS.ai, "normal");
     expect(overAt).not.toBeNull();
     expect(scoredAt! - overAt!).toBe(expected);
-    if (difficulty === "easy") expect(reveal).toBe(ROUND_END.revealHoldMs);
   }
 });
 

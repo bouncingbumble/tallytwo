@@ -1,0 +1,123 @@
+/* The splash (index.html #splash, platform/splash.ts): the saloon front in the game's own pixel
+   art, up from the first paint while the game loads. --u is one logical px, as on the canvas
+   (render/scale.ts), so the art is the size it will be on the title. */
+#splash {
+  --u: calc(100vh / 440);
+  --u: calc(100dvh / 440);
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  background: radial-gradient(ellipse 60% 75% at 50% 45%, rgba(232, 163, 61, 0.3), rgba(232, 163, 61, 0) 70%), linear-gradient(#2c190b, #170c04);
+}
+#splash .stage {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(640 * var(--u));
+  height: calc(440 * var(--u));
+  margin-left: calc(-320 * var(--u));
+  transform-origin: 50% 62%;
+}
+#splash .floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(86 * var(--u));
+  background: linear-gradient(rgba(0, 0, 0, 0.65), rgba(20, 10, 4, 0.35) 30%), url("../assets/sprites/wood.png") 0 0 / calc(96 * var(--u)) auto;
+  border-top: 1px solid rgba(232, 163, 61, 0.35);
+}
+#splash img {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  bottom: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: auto;
+}
+#splash .name {
+  position: absolute;
+  top: calc(16 * var(--u));
+  width: 100%;
+  text-align: center;
+  font: 400 calc(52 * var(--u)) / 1.2 "Rye", Georgia, serif;
+  color: #e8a33d;
+  text-shadow: 0 calc(3 * var(--u)) 0 #6b3f12;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+#splash.lettered .name {
+  opacity: 1;
+}
+#splash .glow {
+  position: absolute;
+  left: calc(235 * var(--u));
+  bottom: calc(70 * var(--u));
+  width: calc(170 * var(--u));
+  height: calc(150 * var(--u));
+  background: radial-gradient(closest-side, rgba(255, 196, 96, 0.95), rgba(232, 163, 61, 0));
+  animation: splash-lamp 1.7s steps(4) infinite alternate;
+}
+#splash .ajar,
+#splash .open {
+  visibility: hidden;
+}
+/* The deal is the loading bar: thirteen backs, one more face down as each thirteenth arrives. */
+#splash .deal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14 * var(--u));
+  display: flex;
+  justify-content: center;
+  gap: calc(4 * var(--u));
+}
+#splash .deal i {
+  width: calc(30 * var(--u));
+  height: calc(40 * var(--u));
+  background: url("../assets/cards/card_back.png") 0 0 / 100% 100%;
+  opacity: 0;
+  transform: translateY(calc(-26 * var(--u))) rotate(-14deg);
+  transition: transform 0.22s ease-out, opacity 0.12s;
+}
+#splash .deal i.down {
+  opacity: 1;
+  transform: none;
+}
+/* Loaded: the doors swing (ajar, then open) and the camera goes in through them. */
+#splash.ajar .closed,
+#splash.swung .closed,
+#splash.swung .ajar {
+  visibility: hidden;
+}
+#splash.ajar .ajar,
+#splash.swung .open {
+  visibility: visible;
+}
+#splash.leaving {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.42s ease-in;
+}
+#splash.leaving .stage {
+  transform: scale(2.6);
+  transition: transform 0.45s ease-in;
+}
+@keyframes splash-lamp {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #splash .glow {
+    animation: none;
+  }
+  #splash .deal i,
+  #splash.leaving .stage {
+    transform: none;
+    transition: none;
+  }
+}

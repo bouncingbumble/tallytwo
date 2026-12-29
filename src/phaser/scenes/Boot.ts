@@ -10,7 +10,7 @@ import { CELL_H, CELL_W } from "../../render/atlas";
 import { ATLAS_KEY, BACK_KEY, cardFrames } from "../cards";
 import { SHEET_KEY, buildCardSheet } from "../cardSheet";
 import { festiveBack } from "../festive";
-import { C } from "../theme";
+import { splashProgress } from "../../platform/splash";
 import { BaseScene } from "./base";
 
 /** The art files are 3x the art's pixels (docs/ASSETS.md). */
@@ -31,9 +31,7 @@ export class BootScene extends BaseScene {
 
   preload(): void {
     this.setup();
-    const bar = this.add.rectangle(this.W / 2 - 100, this.H / 2, 0, 6, C.amber).setOrigin(0, 0.5);
-    this.add.rectangle(this.W / 2 - 100, this.H / 2, 200, 6).setOrigin(0, 0.5).setStrokeStyle(1, C.oakLight);
-    this.load.on("progress", (p: number) => (bar.width = 200 * p));
+    this.load.on("progress", splashProgress); // the splash is over the canvas until the scenes start
     this.load.spritesheet(ATLAS_KEY, MANIFEST.cards_atlas, { frameWidth: CELL_W * ART_SCALE, frameHeight: CELL_H * ART_SCALE });
     this.load.image(BACK_KEY, MANIFEST.card_back);
     for (const name of IMAGE_NAMES) this.load.image(name, MANIFEST[name]);

@@ -14,8 +14,8 @@ import type { Card, Rng } from "../engine/cards";
 import type { Combo } from "../engine/combos";
 import type { RuleConfig } from "../engine/rules";
 import type { PublicView } from "../engine/state";
-import { WEIGHTS } from "./evaluate";
-import { type Tuning, heuristicPick, rankMoves } from "./heuristic";
+import { WEIGHTS, goOutRisk, unseenList } from "./evaluate";
+import { type Tuning, heuristicPick, isEndgame, rankMoves } from "./heuristic";
 import { LOOKAHEAD, lookahead } from "./lookahead";
 import { legalMoves } from "./moves";
 import type { Personality } from "./personalities";
@@ -48,14 +48,23 @@ export function chooseMove(
   }
 
   if (difficulty === "medium") {
-    if (rng() < pers.noise) return moves[Math.floor(rng() * moves.length)];
+    // no whims once somebody is about to go out: then everyone plays to stop them
+    if (!isEndgame(pub) && rng() < pers.noise) return moves[Math.floor(rng() * moves.length)];
     return heuristicPick(pub, hand, moves, rules, rng, { control: pers.control, passBias: pers.passBias, count: false });
   }
 
-  const options: (Combo | null)[] = rankMoves(pub, hand, moves, rules, HARD)
-    .slice(0, LOOKAHEAD.moves)
-    .map((r) => r.move);
+  let ranked = rankMoves(pub, hand, moves, rules, HARD);
+  // with a seat on its last card, only the plays most likely to stop it are weighed up, and
+  // passing (hoping somebody else will) is not one of them
+  const lastCard = pub.counts.some((n, i) => i !== pub.me && n === 1);
+  if (lastCard) {
+    const unseen = unseenList(pub, hand);
+    const risks = ranked.map((r) => goOutRisk(r.move, pub, unseen));
+    const least = Math.min(...risks);
+    ranked = ranked.filter((_, i) => risks[i] <= least + WEIGHTS.blockSlack);
+  }
+  const options: (Combo | null)[] = ranked.slice(0, LOOKAHEAD.moves).map((r) => r.move);
   if (!options.length) options.push(moves[0]);
-  if (pub.lastPlay) options.push(null);
+  if (pub.lastPlay && !lastCard) options.push(null);
   return lookahead(pub, hand, options, rules, rng);
 }

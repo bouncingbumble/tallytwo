@@ -33,7 +33,7 @@ Every message, both ways, is
 | `score` | `{ round, totals }` | a round has been scored; `totals` is the running match tally, one number per seat (seat 0 is the player). |
 | `matchOver` | `{ winner, totals }` | the eighth round has been scored; `winner` is a seat index. Sent in the same tick as that round's `score`. |
 | `haptic` | `{ kind: "slap" \| "win" \| "deal" }` | `slap`: a play landed on the felt (any seat); `win`: that play emptied a hand; `deal`: a deal roll started. Map to `UIImpactFeedbackGenerator` light / `UINotificationFeedbackGenerator` success / a soft tick, or ignore. |
-| `share` | `{ text }` | the player tapped Share score on a finished daily challenge: show the native share sheet with `text` (it ends with the `/get` link, which sends each phone to its store). Without a host the app uses `navigator.share`, else the clipboard. |
+| `share` | `{ text }` | the player tapped Share score on a finished daily challenge: show the native share sheet with `text` (the score only, no link). Without a host the app uses `navigator.share`, else the clipboard. |
 | `review` | `{}` | a happy moment (a match won, a daily won, the third daily finished): `AppStore.requestReview(in:)` on iOS, the Play In-App Review API on Android; both stores rate-limit it. Ignore in an iframe. |
 | `leaderboard` | `{ id, score }` | submit `score` (an integer, can be negative) to the Game Center / Play Games leaderboard `id` (Android maps the id to Play's generated one) (`tallytwo.daily`, a finished daily challenge). |
 | `exit` | `{}` | Android: `back` found nothing to close (the title screen). Finish the activity. |

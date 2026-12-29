@@ -1,12 +1,12 @@
 /**
- * The controls: Button, IconButton, Switch, Slider and Picker. Every one is at least TAP (60
+ * The controls: Button, IconButton, Switch, Slider, Picker and Segmented. Every one is at least TAP (60
  * logical px) to hit, whatever its drawing, so the 44-px floor holds at k = 0.75. A tap is a
  * pointerup on the control that has not travelled — a finger that scrolls a sheet never presses
  * what it started on.
  */
 import Phaser from "phaser";
 import { dropShadow, insetStroke, painted, roundRect, text, vgrad } from "./paint";
-import { C, CSS, FS_EM, TAP } from "./theme";
+import { C, CSS, FS_BODY, FS_EM, TAP } from "./theme";
 import { EASE, MOTION } from "../game/timing";
 import { type FxHandle, pop, press, pulse, shake } from "./fx";
 import { ms } from "./motion";
@@ -342,10 +342,9 @@ export class Picker<T> extends Phaser.GameObjects.Container {
     x: number,
     y: number,
     w: number,
-    options: readonly { value: T; label: string; locked?: boolean }[],
+    options: readonly { value: T; label: string }[],
     value: T,
     onChange: (v: T) => void,
-    onLocked?: (v: T) => void,
   ) {
     super(scene, x, y);
     let i = Math.max(0, options.findIndex((o) => o.value === value));
@@ -364,15 +363,69 @@ export class Picker<T> extends Phaser.GameObjects.Container {
     chevrons.strokePoints([new Phaser.Math.Vector2(w - 22, TAP / 2 - 7), new Phaser.Math.Vector2(w - 15, TAP / 2), new Phaser.Math.Vector2(w - 22, TAP / 2 + 7)]);
     const step = (d: number) => {
       i = (i + d + options.length) % options.length;
-      const o = options[i];
-      label.setText(o.locked ? `${o.label} 🔒` : o.label);
-      if (o.locked) onLocked?.(o.value);
-      else onChange(o.value);
+      label.setText(options[i].label);
+      onChange(options[i].value);
     };
     const back = tapZone(scene, Math.floor(w / 3), TAP, () => step(-1));
     const fwd = tapZone(scene, w - Math.floor(w / 3), TAP, () => step(1));
     fwd.setX(Math.floor(w / 3));
     this.add([box, label, chevrons, back, fwd]);
+    scene.add.existing(this);
+  }
+}
+
+/**
+ * Every option side by side, the chosen one lit; a tap picks. A locked option wears a padlock and
+ * never becomes the choice: tapping it calls `onLocked` and what was chosen stays chosen.
+ */
+export class Segmented<T> extends Phaser.GameObjects.Container {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    w: number,
+    options: readonly { value: T; label: string; locked?: boolean }[],
+    value: T,
+    onChange: (v: T) => void,
+    onLocked?: (v: T) => void,
+  ) {
+    super(scene, x, y);
+    const h = TAP - 8;
+    const sw = Math.floor(w / options.length);
+    this.add(
+      painted(scene, "segments", 0, 4, w, h, (ctx, bw, bh) => {
+        ctx.fillStyle = "#1a0f07";
+        roundRect(ctx, 0.5, 0.5, bw - 1, bh - 1, 6);
+        ctx.fill();
+        ctx.strokeStyle = CSS.oakLight;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }),
+    );
+    const lit = painted(scene, "segment-on", 0, 8, sw - 8, h - 8, (ctx, bw, bh) => {
+      ctx.fillStyle = vgrad(ctx, 0, bh, "#f0b457", "#c97f22");
+      roundRect(ctx, 0, 0, bw, bh, 4);
+      ctx.fill();
+    });
+    this.add(lit);
+    const labels = options.map((o, i) => text(scene, i * sw + sw / 2, TAP / 2, o.locked ? `${o.label} 🔒` : o.label, { size: FS_BODY, align: "center" }).setOrigin(0.5));
+    this.add(labels);
+    const show = (i: number) => {
+      lit.setX(i * sw + 4);
+      labels.forEach((l, j) => l.setColor(j === i ? "#231204" : options[j].locked ? CSS.dust : CSS.bone));
+    };
+    let chosen = Math.max(0, options.findIndex((o) => o.value === value));
+    show(chosen);
+    options.forEach((o, i) => {
+      const z = tapZone(scene, sw, TAP, () => {
+        if (o.locked) return onLocked?.(o.value);
+        if (i === chosen) return;
+        chosen = i;
+        show(i);
+        onChange(o.value);
+      });
+      this.add(z.setX(i * sw));
+    });
     scene.add.existing(this);
   }
 }

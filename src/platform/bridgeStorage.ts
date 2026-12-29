@@ -13,8 +13,13 @@ import type { StoragePort } from "../settings/storage";
 import { type Bridge, bridge } from "./bridge";
 import { webStorage } from "./webStorage";
 
-/** How long the host gets to answer; after that the fallback port decides. */
+/** How long an iframe's parent gets to answer; after that the fallback port decides. */
 export const HOST_TIMEOUT_MS = 1500;
+/**
+ * The iPhone and Android shells always answer, but a cold launch can keep the page too busy to
+ * hear it for a second or two; giving up then would lose the saved match and the settings.
+ */
+export const APP_TIMEOUT_MS = 10_000;
 
 export function createBridgeStorage(b: Pick<Bridge, "host" | "request">, fallback: StoragePort, timeoutMs = HOST_TIMEOUT_MS): StoragePort {
   let silent = !b.host;
@@ -40,4 +45,4 @@ export function createBridgeStorage(b: Pick<Bridge, "host" | "request">, fallbac
   };
 }
 
-export const bridgeStorage: StoragePort = createBridgeStorage(bridge, webStorage);
+export const bridgeStorage: StoragePort = createBridgeStorage(bridge, webStorage, bridge.host === "ios" || bridge.host === "android" ? APP_TIMEOUT_MS : HOST_TIMEOUT_MS);

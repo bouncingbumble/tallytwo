@@ -19,9 +19,9 @@ RYE = ROOT / "node_modules/@fontsource/rye/files/rye-latin-400-normal.woff"
 HEITI = "/System/Library/Fonts/STHeiti Medium.ttc"
 
 CAPTIONS = {
-    "en": ["Big Two in a Wild West saloon", "Swipe to pick, flick to play", "A new daily deal, the same for everyone"],
-    "zh-Hant": ["西部酒館裡的大老二", "滑動選牌，一推出牌", "每日挑戰：人人同一副牌"],
-    "zh-Hans": ["西部酒馆里的锄大地", "滑动选牌，一推出牌", "每日挑战：人人同一副牌"],
+    "en": ["Big Two in a Wild West saloon", "Tap to pick, flick to play", "A new daily deal, the same for everyone"],
+    "zh-Hant": ["西部酒館裡的大老二", "輕點選牌，一推出牌", "每日挑戰：人人同一副牌"],
+    "zh-Hans": ["西部酒馆里的锄大地", "轻点选牌，一推出牌", "每日挑战：人人同一副牌"],
 }
 WALL = (42, 26, 14)
 WALL_TOP = (74, 44, 22)

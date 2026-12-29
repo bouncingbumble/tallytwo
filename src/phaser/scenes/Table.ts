@@ -10,13 +10,11 @@
  */
 import Phaser from "phaser";
 import type { GameView } from "../../game/store";
-import { COPY } from "../../game/copy";
-import { HUMAN, type TableEvents, humanTurn, revealLeftovers, tableEvents } from "../../game/selectors";
-import { EASE, GESTURE, MOTION, PERF_GUARD, ROUND_END, TURN, playLandMs } from "../../game/timing";
-import { CARD_H, CARD_W, fanLayout } from "../../render/fanLayout";
+import { HUMAN, type TableEvents, humanTurn, tableEvents } from "../../game/selectors";
+import { EASE, MOTION, PERF_GUARD, ROUND_END, TURN, playLandMs } from "../../game/timing";
+import { CARD_H, CARD_W } from "../../render/fanLayout";
 import { PLAY_CARD_H, PLAY_CARD_W } from "../../render/scale";
 import { poolOf } from "../cardPool";
-import { shouldCoach } from "../../render/handGesture";
 import { env } from "../../platform/env";
 import { type TableLayout, clearFor, tableLayout } from "../../render/tableLayout";
 import { CardView } from "../cards";
@@ -24,7 +22,7 @@ import { flipFrom } from "../fx";
 import { paintFu } from "../festive";
 import { ANNOUNCE_ANIM_MS, ms } from "../motion";
 import { artPattern, insetStroke, paintStrict, painted, roundRect, text } from "../paint";
-import { C, CSS, FS_BODY, WESTERN } from "../theme";
+import { CSS, WESTERN } from "../theme";
 import { fit } from "../viewport";
 import { DealRun } from "../table/Deal";
 import { HandView } from "../table/Hand";
@@ -36,12 +34,11 @@ import { BaseScene, type SceneData } from "./base";
 
 /**
  * The card pool's prewarm (cardPool.ts): the hand; the trick (four plays of up to five on the felt
- * plus a won trick sweeping away); on Greenhorn the losers' leftovers too; and the deal's backs
+ * plus a won trick sweeping away); and the deal's backs
  * (the deck shown plus 52).
  */
 const POOL_HAND = 13;
 const POOL_TRICK = 24;
-const POOL_LEFTOVERS = 36;
 const POOL_BACKS = 56;
 
 /** The padded rail round the felt (logical px). */
@@ -145,12 +142,9 @@ export class TableScene extends BaseScene {
   #announceId = 0;
   #animate = false;
   #prewarm = false;
-  #coach: Phaser.GameObjects.Container | null = null;
   #turnGlow: Phaser.GameObjects.Image | null = null;
   /** The one idle reminder on the player's turn. */
   #idle: Phaser.Time.TimerEvent | null = null;
-  /** The coach mark has been shown and dismissed in this run of the scene. */
-  #coachDone = false;
   #last: GameView | null = null;
   #deal!: DealRun;
 
@@ -209,8 +203,7 @@ export class TableScene extends BaseScene {
 
     const { game, sheet } = this.app;
     if (!this.#prewarm) {
-      const play = POOL_TRICK + (this.app.settings.opts.difficulty === "easy" ? POOL_LEFTOVERS : 0);
-      poolOf(this).prewarm({ faces: [[CARD_W, CARD_H, POOL_HAND], [PLAY_CARD_W, PLAY_CARD_H, play]], backs: [PLAY_CARD_W, PLAY_CARD_H, POOL_BACKS] });
+      poolOf(this).prewarm({ faces: [[CARD_W, CARD_H, POOL_HAND], [PLAY_CARD_W, PLAY_CARD_H, POOL_TRICK]], backs: [PLAY_CARD_W, PLAY_CARD_H, POOL_BACKS] });
     }
     // the trick under the badges: a play flies out from behind its portrait, or from the very spot in the hand
     this.#trick = new TrickView(this, t, (seat, card) => (seat === HUMAN ? (this.#hand?.poseOf(card) ?? null) : (this.#seats.find((s) => s.seat === seat)?.faceCentre() ?? null)));
@@ -240,14 +233,9 @@ export class TableScene extends BaseScene {
       if (this.#deal?.running) this.#deal.finish();
     });
     const opts = () => this.app.settings.opts;
-    this.#hand = new HandView(this, t.fan, game, () => ({ swipe: opts().swipe, flick: opts().flick }));
+    this.#hand = new HandView(this, t.fan, game, () => ({ flick: opts().flick }));
     // the player's own play flies above the hand it leaves, then settles into the trick
     this.#trick.setOverLayer(this.add.container(0, 0));
-    this.#coach = null;
-    this.#coachDone = false;
-    this.#hand.onGesture = (g) => {
-      if (g === "paint") this.#endCoach();
-    };
     this.#hud = new HudView(this, t, game, () => sheet.set("settings"));
     // the deal's backs fly above everything on the table
     this.#deal = new DealRun(this, this.add.container(0, 0), this.#hand, this.#seats, () => this.#afterDeal());
@@ -264,7 +252,6 @@ export class TableScene extends BaseScene {
     this.cameras.main.setVisible(true);
     // everything a round can show, painted now: then nothing is painted mid-round (DEV-checked)
     for (const s of this.#seats) s.prewarm();
-    this.#prewarmCoach();
     paintStrict(this, performance.now() + PERF_GUARD.paintGraceMs);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => paintStrict(null));
     // on a fresh deal the felt stays bare until the cards are out (#afterDeal)
@@ -322,25 +309,20 @@ export class TableScene extends BaseScene {
     }
   }
 
-  /** The cards are all out: the opening turn gets its cue, and a newcomer the swipe coach mark. */
+  /** The cards are all out: the opening turn gets its cue. */
   #afterDeal(): void {
     this.#trick.setDealing(false);
     const v = this.app.game.view;
     if (!v.game || !this.scene.isActive()) return;
     this.#turnCue({ turnStarted: v.game.turn, played: null, passed: null, trickWonBy: null }, v);
-    if (shouldCoach(this.app.settings.opts, humanTurn(v.game), v.game.players[HUMAN].hand.length)) this.#showCoach();
   }
 
   /**
-   * The round's last play: once it has landed it holds, then slaps down and its impact ripples across the felt (TrickView.slap);
-   * on Greenhorn the losers' leftover cards then come out of their portraits face-up (the store
-   * waits ROUND_END.revealHoldMs longer before the poster for it).
+   * The round's last play: once it has landed it holds, then slaps down and its impact ripples across the felt (TrickView.slap).
    */
-  #roundEnd(seat: number, cards: number, g: NonNullable<GameView["game"]>): void {
-    const reveal = revealLeftovers(g, this.app.settings.opts.difficulty);
+  #roundEnd(seat: number, cards: number): void {
     this.after(playLandMs(cards) + ROUND_END.holdMs, () => {
       this.#trick.slap(seat);
-      for (const s of reveal) this.#seats.find((v) => v.seat === s)?.revealLeftovers(g.players[s].hand, ms(ROUND_END.slapMs));
     });
   }
 
@@ -358,14 +340,13 @@ export class TableScene extends BaseScene {
     this.#hud.update(v, this.app.settings.opts);
     this.#updateAnnouncement(v);
     if (ev) this.#cues(ev, v);
-    if (!this.#deal.running && shouldCoach(this.app.settings.opts, humanTurn(v.game), v.game.players[HUMAN].hand.length)) this.#showCoach();
   }
 
   /** The table-wide cues for what just happened: a turn arriving, the round's last play. */
   #cues(ev: TableEvents, v: GameView): void {
     this.#turnCue(ev, v);
     const g = v.game;
-    if (ev.played !== null && g?.phase === "roundover") this.#roundEnd(ev.played, g.history.at(-1)?.cards.length ?? 1, g);
+    if (ev.played !== null && g?.phase === "roundover") this.#roundEnd(ev.played, g.history.at(-1)?.cards.length ?? 1);
   }
 
   /**
@@ -396,66 +377,6 @@ export class TableScene extends BaseScene {
     this.tweens.killTweensOf(g);
     g.setAlpha(0);
     this.tweens.add({ targets: g, alpha: 1, duration: d, yoyo: true, ease: EASE.inOut, onComplete: () => g.setAlpha(0) });
-  }
-
-  /**
-   * The one-time "swipe to pick several" coach mark: a plaque over the hand and a finger sweeping
-   * across the first cards. Gone on the first swipe or after GESTURE.coachMs, and never shown again
-   * (Settings swipeHintSeen).
-   */
-  #showCoach(): void {
-    if (this.#coach || this.#coachDone) return;
-    const fan = this.#t.fan;
-    const { plate, label, w } = this.#coachPlate();
-    const x0 = fan.x + 40;
-    const fy = fan.y + 64;
-    const finger = this.add.circle(x0, fy, 11, C.amber, 0.85).setStrokeStyle(2, C.bone);
-    // just above the hand, level with the buttons and to their left
-    const band = this.#t.controls;
-    const tag = this.add.container(Math.min(band.x - 8 - w / 2, x0 + w / 2), band.y + band.h / 2, [plate, label]);
-    this.#coach = this.add.container(0, 0, [tag, finger]);
-    const sweep = ms(MOTION.settle);
-    if (sweep) {
-      this.#coach.setAlpha(0);
-      this.tweens.add({ targets: this.#coach, alpha: 1, duration: ms(MOTION.uiIn), ease: EASE.fadeIn });
-      this.tweens.add({ targets: finger, x: x0 + 3 * fanLayout(13, fan.w).step, duration: sweep, ease: EASE.inOut, yoyo: true, repeat: 2 });
-    }
-    this.after(GESTURE.coachMs, () => this.#endCoach());
-  }
-
-  /** The coach mark's plaque: its label and the bone pill behind it. */
-  #coachPlate(): { plate: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text; w: number; h: number } {
-    const label = text(this, 0, 0, COPY.controls.swipeCoach, { size: FS_BODY, color: CSS.barkInk, align: "center" }).setOrigin(0.5);
-    const w = Math.ceil(label.width) + 28;
-    const h = Math.ceil(label.height) + 10;
-    const plate = painted(this, "coach", -w / 2, -h / 2, w, h, (ctx, pw, ph) => {
-      ctx.fillStyle = CSS.bone;
-      roundRect(ctx, 0, 0, pw, ph, ph / 2);
-      ctx.fill();
-      insetStroke(ctx, pw, ph, ph / 2, 2, CSS.amber);
-    });
-    return { plate, label, w, h };
-  }
-
-  /** Paint the coach mark's plaque now if it may be shown this round (it can first appear well into one). */
-  #prewarmCoach(): void {
-    if (this.app.settings.opts.swipeHintSeen || !this.app.settings.opts.hints) return;
-    const { plate, label } = this.#coachPlate();
-    plate.destroy();
-    label.destroy();
-  }
-
-  #endCoach(): void {
-    if (this.#coachDone) return;
-    this.#coachDone = true;
-    const c = this.#coach;
-    this.#coach = null;
-    if (c) {
-      const out = ms(MOTION.uiOut);
-      if (out) this.tweens.add({ targets: c, alpha: 0, duration: out, ease: EASE.fadeOut, onComplete: () => c.destroy() });
-      else c.destroy();
-    }
-    if (!this.app.settings.opts.swipeHintSeen) this.app.settings.setOpts({ swipeHintSeen: true });
   }
 
   /** The final-round banner: a wooden plaque dropped across the middle of the felt; it never takes a tap. */

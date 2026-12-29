@@ -61,7 +61,7 @@ async function shoot(browser, lang, size, viewport) {
   const page = await ctx.newPage();
   const book = dailyBook();
   await page.addInitScript((b) => {
-    localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "normal", hints: true, swipeHintSeen: true } }));
+    localStorage.setItem("tallytwo.settings", JSON.stringify({ opts: { gameSpeed: "normal", hints: true } }));
     localStorage.setItem("tallytwo.daily", b);
   }, book);
   const dir = `${OUT}/${lang}/${size}`;
