@@ -140,10 +140,10 @@ h1 {
 }
 .segs {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 .seg {
-  width: 52px;
+  width: 44px;
   background: var(--oak-deep);
 }
 .seg[aria-pressed="true"] {
@@ -389,6 +389,62 @@ tfoot th {
 }
 .poster li .name {
   flex: 1;
+}
+
+.deck {
+  margin: 0 0 10px;
+  color: var(--dust);
+  font-size: 15px;
+}
+/* five or six players: one-line hands, so the pad still fits a phone, and a denser ledger */
+.crowd .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.crowd .who .line {
+  flex: none;
+  margin-left: auto;
+}
+.crowd .hand.active .line {
+  display: none;
+}
+.crowd .hint {
+  margin: 6px 0;
+}
+.crowd .paper {
+  padding-inline: 8px;
+}
+.crowd table {
+  font-size: 15px;
+}
+.crowd table :is(th, td) {
+  padding-inline: 2px;
+}
+.crowd tr > :first-child {
+  width: 44px;
+  padding-left: 0;
+}
+.crowd thead tr > th {
+  padding-inline: 1px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+  vertical-align: bottom;
+}
+.crowd tfoot > tr > * {
+  font-size: 15px;
+}
+/* a number is never cut short */
+.crowd td {
+  overflow: visible;
+}
+@media (max-width: 359px) {
+  .crowd table,
+  .crowd tfoot > tr > * {
+    font-size: 13px;
+  }
 }
 
 footer {

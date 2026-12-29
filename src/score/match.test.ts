@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cancelEdit, cycleTwos, editRound, entryScore, isComplete, isOver, keyCards, type Match, newMatch, parse, ROUNDS, serialize, setSeats, shareText, standings, totals, writeRound } from "./match";
+import { cancelEdit, cycleTwos, editRound, entryScore, extraCards, isComplete, isOver, keyCards, type Match, newMatch, parse, ROUNDS, serialize, setSeats, shareText, standings, totals, writeRound } from "./match";
 
 const NAMES = ["Ann", "Bo", "", "Di"];
 const start = (deuces = false): Match => ({ ...newMatch(NAMES, deuces), setup: false });
@@ -72,9 +72,20 @@ test("equal tallies share a place", () => {
 
 test("seats change only before the first round", () => {
   expect(setSeats(start(), 3).names).toEqual(["Ann", "Bo", ""]);
-  expect(setSeats(start(), 5).names).toHaveLength(4);
+  expect(setSeats(start(), 7).names).toHaveLength(4);
   const m = writeRound(key(start(), 0, 1, 2, 3));
   expect(setSeats(m, 3)).toBe(m);
+});
+
+test("six play with 52 + 26 cards, thirteen each, and up to eight 2s about", () => {
+  expect([2, 4, 5, 6].map(extraCards)).toEqual([0, 0, 13, 26]);
+  let m = key(setSeats(start(true), 6), 0, 5, 10, 13, 1, 2);
+  expect(entryScore(m, m.draft)).toEqual([67, -5, -20, -39, -1, -2]);
+  for (let i = 0; i < 5; i++) m = cycleTwos(m, 1);
+  expect(m.draft.twos[1]).toBe(5);
+  for (let i = 0; i < 4; i++) m = cycleTwos(m, 2);
+  expect(m.draft.twos[2]).toBe(0); // only three were left to hold
+  expect(parse(serialize(m))).toEqual(m);
 });
 
 test("a match survives being saved; garbage does not come back", () => {

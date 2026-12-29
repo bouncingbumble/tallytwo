@@ -84,6 +84,7 @@ function head(title: string): HTMLElement {
 
 function setupView(): HTMLElement[] {
   const started = match.rounds.length > 0;
+  const extra = M.extraCards(match.names.length);
   const names = match.names.map((n, i) =>
     h(
       "label",
@@ -106,7 +107,7 @@ function setupView(): HTMLElement[] {
       }),
     ),
   );
-  const seats = [2, 3, 4].map((n) => button(`seats${n}`, "seg", String(n), () => set(M.setSeats(match, n)), { "aria-pressed": String(match.names.length === n) }));
+  const seats = [2, 3, 4, 5, 6].map((n) => button(`seats${n}`, "seg", String(n), () => set(M.setSeats(match, n)), { "aria-pressed": String(match.names.length === n) }));
   const deuces = h("input", {
     type: "checkbox",
     role: "switch",
@@ -127,6 +128,7 @@ function setupView(): HTMLElement[] {
         },
       },
       !started && h("div", { class: "row" }, h("span", { id: "seats" }, "Players"), h("div", { class: "segs", role: "group", "aria-labelledby": "seats" }, ...seats)),
+      extra > 0 && h("p", { class: "deck" }, `Deal from ${M.DECK} + ${extra} cards: one full deck and ${extra} from a second. Thirteen each.`),
       ...names,
       !started && h("label", { class: "row" }, h("span", {}, "Deuces cost double", h("small", {}, "Each 2 left in a loser’s hand doubles what they pay")), deuces),
       h("button", { type: "submit", class: "primary", "data-key": "start" }, started ? "Back to the score" : "Start round 1"),
@@ -278,6 +280,7 @@ function playView(): HTMLElement[] {
 function render(): void {
   // the redraw replaces every element: keep the keyboard and screen-reader focus where it was
   const key = (document.activeElement as HTMLElement | null)?.dataset.key;
+  root.classList.toggle("crowd", match.names.length > 4); // five or six: tighter rows and columns
   root.replaceChildren(...(match.setup ? setupView() : playView()));
   if (key) root.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus({ preventScroll: true });
 }

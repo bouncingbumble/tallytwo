@@ -8,9 +8,12 @@ import { roundScore } from "../engine/scoring";
 export const ROUNDS = 8;
 export const HAND = 13;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 4;
-/** 2s in a deck. */
-const DEUCES = 4;
+export const MAX_PLAYERS = 6;
+/** One deck deals four hands; a bigger table shuffles in part of a second (6 players: 52 + 26 cards). */
+export const DECK = 52;
+export const extraCards = (seats: number): number => Math.max(0, seats * HAND - DECK);
+/** The most 2s that can be about: which cards of the second deck went in is the table's business. */
+const deuces = (seats: number): number => (extraCards(seats) > 0 ? 8 : 4);
 
 /** One round as it is keyed in: cards[i] = cards left in seat i's hand, null = not keyed yet, 0 = went out. */
 export interface Entry {
@@ -60,10 +63,10 @@ export const isOver = (m: Match): boolean => m.rounds.length >= ROUNDS;
 /** Every hand is in and exactly one of them is empty. */
 export const isComplete = (e: Entry): boolean => e.cards.every((c) => c !== null) && e.cards.filter((c) => c === 0).length === 1;
 
-/** The most 2s seat i can be holding: no more than its cards, nor than the others have left in the deck. */
+/** The most 2s seat i can be holding: no more than its cards, nor than the others leave in play. */
 function maxTwos(e: Entry, seat: number): number {
   const others = e.twos.reduce((a, n, i) => (i === seat ? a : a + n), 0);
-  return Math.min(e.cards[seat] ?? 0, DEUCES - others);
+  return Math.min(e.cards[seat] ?? 0, deuces(e.cards.length) - others);
 }
 
 /**
@@ -142,7 +145,7 @@ function isEntry(v: unknown, seats: number): v is Entry {
     e.cards.every((c) => c === null || isInt(c, 0, HAND)) &&
     Array.isArray(e.twos) &&
     e.twos.length === seats &&
-    e.twos.every((n) => isInt(n, 0, DEUCES))
+    e.twos.every((n) => isInt(n, 0, deuces(seats)))
   );
 }
 

@@ -77,7 +77,7 @@ npm run e2e
 
 ## Score pad (playing in person)
 
-`/score/` (live at **https://bouncingbumble.github.io/tallytwo/score/**) keeps the tally for an eight-round match with real cards, for two to four players. After each round, key in the cards left in each hand (Out for whoever emptied theirs); the points come from the game's own `src/engine/scoring.ts`, with "Deuces cost double" as an option. Tap a round on the ledger to correct it. The match is saved in `localStorage` under `tallytwo.score` after every tap, and the page works offline. English only. The scoring is pure and tested in `src/score/match.ts`; the page is plain DOM in `src/score/main.ts`.
+`/score/` (live at **https://bouncingbumble.github.io/tallytwo/score/**) keeps the tally for an eight-round match with real cards, for two to six players. Everyone is dealt thirteen; five or six need part of a second deck (six: 52 + 26 cards). After each round, key in the cards left in each hand (Out for whoever emptied theirs); the points come from the game's own `src/engine/scoring.ts`, with "Deuces cost double" as an option. Tap a round on the ledger to correct it. The match is saved in `localStorage` under `tallytwo.score` after every tap, and the page works offline. English only. The scoring is pure and tested in `src/score/match.ts`; the page is plain DOM in `src/score/main.ts`.
 
 ## Deploy
 
