@@ -8,15 +8,11 @@
  * strip), never from object hits, so thin overlapped strips still register. Every press becomes
  * exactly one gesture (handGesture.resolveGesture):
  *
- *   tap     toggles the card, however slowly it was pressed (a card that cannot join a legal play
- *           also wobbles "no")
- *   move    dragged sideways: the card follows the finger to a new slot, the others making room;
- *           same-rank neighbours are put back low suit to high
- *   flick   dragged up, from any card: the card joins the selection, which follows the finger and,
- *           released far or fast enough while it is a legal play, is played; otherwise it springs
- *           back, still selected
- *
- * A press held still grows the card to a peek; letting go of a peek changes nothing.
+ *   tap     toggles the card (a card that cannot join a legal play also wobbles "no")
+ *   flick   from a selected card, upward: the selection follows the finger and, released far or
+ *           fast enough while it is a legal play, is played; otherwise it springs back
+ *   hold    held still, or dragged any way but a flick: the card lifts and grows a little, then
+ *           follows the finger to rearrange; same-rank neighbours are put back low suit to high
  *
  * The order is view state per deal, never engine state, and only shrinks as cards are played.
  * Pointer worldX/Y are already logical px (the camera does the ÷k).
@@ -26,8 +22,8 @@ import type { Card } from "../../engine/cards";
 import { HUMAN, canToggle, sortHand, suitSortRuns } from "../../game/selectors";
 import type { GameStore, GameView } from "../../game/store";
 import { DEAL, EASE, GESTURE } from "../../game/timing";
-import { CARD_H, CARD_W, HOLD_SCALE, PEEK_SCALE, SELECT_LIFT, fanLayout } from "../../render/fanLayout";
-import { FLICK_MAX, type Gesture, cardIndexAt, flickPlays, resolveGesture } from "../../render/handGesture";
+import { CARD_H, CARD_W, HOLD_SCALE, SELECT_LIFT, fanLayout } from "../../render/fanLayout";
+import { DRAG_THRESHOLD, FLICK_MAX, type Gesture, cardIndexAt, flickPlays, resolveGesture } from "../../render/handGesture";
 import { LOGICAL_H, PLAY_CARD_W } from "../../render/scale";
 import type { Rect } from "../../render/tableLayout";
 import type { CardView } from "../cards";
@@ -53,22 +49,24 @@ export interface HandOpts {
 interface Press {
   pointerId: number;
   card: Card;
-  /** Pointer at the press, logical px. */
+  /** Pointer at the press, logical px, and when. */
   x: number;
   y: number;
-  /** What it has become; null while it is still a tap. */
-  gesture: Exclude<Gesture, "tap"> | null;
-  /** move: the pointer's offset from the card's left edge, and the card's dragged left edge (null until it moves). */
+  t: number;
+  onSelected: boolean;
+  gesture: Gesture | null;
+  /** hold: the pointer's offset from the card's left edge, and the card's dragged left edge (null until it moves). */
   grab: number;
   dragX: number | null;
-  /** Held still long enough to grow the card. */
-  peeking: boolean;
+  /** hold: where the hold began, to tell a still hold from a drag. */
+  holdX: number;
+  holdY: number;
   /** flick: how far the selection is pulled (<= 0), and the upward speed at the last move (px/ms). */
   dy: number;
   vy: number;
   lastY: number;
   lastT: number;
-  peekTimer: Phaser.Time.TimerEvent;
+  timers: Phaser.Time.TimerEvent[];
 }
 
 export class HandView {
@@ -88,6 +86,7 @@ export class HandView {
   #view: GameView | null = null;
   /** Each card's resting pose, so a repeat update does not restart its tween. */
   #pose = new Map<Card, { x: number; y: number; s: number }>();
+
   constructor(scene: Phaser.Scene, fan: Rect, store: GameStore, opts: () => HandOpts) {
     this.scene = scene;
     this.#fan = fan;
@@ -106,7 +105,7 @@ export class HandView {
       scene.input.off("pointermove", this.#move, this);
       scene.input.off("pointerup", this.#up, this);
       scene.input.off("pointerupoutside", this.#up, this);
-      this.#endPress();
+      this.#cancelTimers();
     });
   }
 
@@ -209,7 +208,7 @@ export class HandView {
     const hand = this.#hand();
     const { xs, x0, step } = fanLayout(hand.length, this.#fan.w);
     const p = this.#press && hand.includes(this.#press.card) ? this.#press : null;
-    const held = p && (p.gesture === "move" || p.peeking) ? p : null;
+    const held = p?.gesture === "hold" ? p : null;
     const flick = p?.gesture === "flick" ? p : null;
     // a held card being dragged: the others make room at the slot nearest its left edge
     const target = held && held.dragX !== null && step > 0 ? clamp(Math.round((held.dragX - x0) / step), 0, hand.length - 1) : null;
@@ -246,17 +245,15 @@ export class HandView {
 
   /**
    * Where a card rests (its centre, logical px in the layer) and at what scale: its fan slot,
-   * lifted when selected; a held card at the finger, grown (more while peeking); the pulled
+   * lifted when selected; a held card at the finger, grown a little; the pulled
    * selection raised by the flick. `direct`: follow the finger with no tween.
    */
   #targetOf(slotX: number, selected: boolean, held: Press | null, flick: Press | null): { x: number; y: number; s: number; direct: boolean } {
     const dragged = held !== null && held.dragX !== null;
     const x = held && held.dragX !== null ? held.dragX : slotX;
     let y = selected || held ? -SELECT_LIFT : 0;
-    if (held?.peeking) y -= Math.round((CARD_H * (PEEK_SCALE - 1)) / 2);
     if (flick) y += flick.dy;
-    let s = 1;
-    if (held) s = held.peeking ? PEEK_SCALE : HOLD_SCALE;
+    const s = held ? HOLD_SCALE : 1;
     return { x: x + CARD_W / 2, y: y + CARD_H / 2, s, direct: dragged || flick !== null };
   }
 
@@ -300,38 +297,59 @@ export class HandView {
     if (idx < 0) return;
     const card = hand[idx];
     this.#settle = false;
-    this.#press = {
+    const now = performance.now();
+    const press: Press = {
       pointerId: p.id,
       card,
       x: p.worldX,
       y: p.worldY,
+      t: now,
+      onSelected: v.selection.includes(card),
       gesture: null,
       grab: this.#fanX(p) - f.xs[idx],
       dragX: null,
-      peeking: false,
+      holdX: p.worldX,
+      holdY: p.worldY,
       dy: 0,
       vy: 0,
       lastY: p.worldY,
-      lastT: performance.now(),
-      peekTimer: this.scene.time.delayedCall(GESTURE.peekMs, () => this.#peek()),
+      lastT: now,
+      timers: [],
     };
+    this.#press = press;
+    // held still: decided at the hold time even if the pointer never moves
+    press.timers.push(this.scene.time.delayedCall(GESTURE.holdMs, () => this.#decide(p.worldX, p.worldY, p)));
+  }
+
+  /** Run the arbitration; the first gesture it names is final. */
+  #decide(x: number, y: number, p: Phaser.Input.Pointer): void {
+    const press = this.#press;
+    if (!press || press.gesture || p.id !== press.pointerId) return;
+    const o = this.#opts();
+    const g = resolveGesture(press, x, y, performance.now(), { flick: o.flick, holdMs: GESTURE.holdMs });
+    if (!g) return;
+    press.gesture = g;
+    if (g === "hold") {
+      press.holdX = x;
+      press.holdY = y;
+      this.#store.audio.play("select");
+      this.#layout();
+    } else this.#layout();
   }
 
   #move(p: Phaser.Input.Pointer): void {
     const press = this.#press;
     if (!press || p.id !== press.pointerId || !p.isDown) return;
-    if (!press.gesture) {
-      press.gesture = resolveGesture(press.x, press.y, p.worldX, p.worldY, this.#opts().flick);
-      if (!press.gesture) return;
-      press.peekTimer.remove(false);
-      press.peeking = false;
-      if (press.gesture === "flick") this.#join(press.card);
-      else this.#store.audio.play("select");
-    }
-    if (press.gesture === "flick") this.#pull(press, p);
-    else {
-      press.dragX = Math.round(clamp(this.#fanX(p) - press.grab, 0, Math.max(0, this.#fan.w - CARD_W)));
-      this.#layout();
+    if (!press.gesture) this.#decide(p.worldX, p.worldY, p);
+    switch (press.gesture) {
+      case "hold":
+        this.#dragHeld(press, p);
+        break;
+      case "flick":
+        this.#pull(press, p);
+        break;
+      default:
+        break;
     }
   }
 
@@ -341,14 +359,28 @@ export class HandView {
     const v = this.#view;
     this.#endPress();
     if (!v) return;
-    if (press.gesture === "move") this.#drop(press);
-    else if (press.gesture === "flick") this.#release(press, v);
-    else if (!press.peeking) this.#tap(press.card, v);
+    switch (press.gesture) {
+      case null:
+        this.#tap(press.card, v);
+        break;
+      case "hold":
+        this.#drop(press);
+        break;
+      case "flick":
+        this.#release(press, v);
+        break;
+      default:
+        break;
+    }
     this.#layout();
   }
 
+  #cancelTimers(): void {
+    for (const t of this.#press?.timers ?? []) t.remove(false);
+  }
+
   #endPress(): void {
-    this.#press?.peekTimer.remove(false);
+    this.#cancelTimers();
     this.#press = null;
   }
 
@@ -361,19 +393,14 @@ export class HandView {
     if (misfit && view && canToggle(v.game)) wobble(this.scene, view); // it cannot join a legal play with what is chosen
   }
 
-  /** A card dragged up joins the selection, if it is not in it yet. */
-  #join(card: Card): void {
-    const v = this.#view;
-    if (v && canToggle(v.game) && !v.selection.includes(card)) this.#store.toggleCard(card);
-  }
-
-  #peek(): void {
-    if (!this.#press || this.#press.gesture) return;
-    this.#press.peeking = true;
+  /** Hold-to-rearrange: the held card follows the finger. */
+  #dragHeld(press: Press, p: Phaser.Input.Pointer): void {
+    if (press.dragX === null && Math.hypot(p.worldX - press.holdX, p.worldY - press.holdY) < DRAG_THRESHOLD) return;
+    press.dragX = Math.round(clamp(this.#fanX(p) - press.grab, 0, Math.max(0, this.#fan.w - CARD_W)));
     this.#layout();
   }
 
-  /** Drop a dragged card: put it in the slot nearest its left edge (same-rank runs tidied), or just set it down. */
+  /** Drop a held card: put it in the slot nearest its left edge (same-rank runs tidied), or just set it down. */
   #drop(press: Press): void {
     if (press.dragX === null) return;
     const hand = this.#hand();

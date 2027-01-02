@@ -1,9 +1,10 @@
 /**
- * One opponent's chip on the felt: portrait, name, back chips and count, the running tally, the
+ * One player's chip on the felt (the opponents across the top, the player's own bottom-left): portrait, name, back chips and count, the running tally, the
  * "passed" stamp, and what they just said as a speech bubble pointing at the portrait: portrait
  * on the left, the name over the count and tally. Active / low / out change the ring, the count's
  * colour and the alpha.
- * The portrait comes from portraitFor() in selectors.ts, so this file never reaches into ai/.
+ * The portrait comes from shopArt.ts: a regular's sprite (selectors.ts portraitFor, so this file
+ * never reaches into ai/), or the painted look of the player or a General Store foe.
  *
  * Motion that explains state, all one-shot except the thinking dots, which step on a timer so a
  * long think draws a few frames a second, not every frame:
@@ -15,7 +16,7 @@
 import Phaser from "phaser";
 import type { GameState } from "../../engine/state";
 import { COPY } from "../../game/copy";
-import { type TableEvents, portraitFor } from "../../game/selectors";
+import { HUMAN, type TableEvents } from "../../game/selectors";
 import type { Bark } from "../../game/store";
 import { EASE, MOTION, TURN } from "../../game/timing";
 import { FACE_ASPECT, type Rect } from "../../render/tableLayout";
@@ -23,6 +24,7 @@ import { pop, wobble } from "../fx";
 import { BARK_ANIM_MS, ms, reducedMotion } from "../motion";
 import { markDirty } from "../onDemand";
 import { insetStroke, maxLines, painted, roundRect, setTextColor, text, vgrad } from "../paint";
+import { portraitImage, portraitKeyOf } from "../shopArt";
 import { CSS, FS_EM, FS_MIN } from "../theme";
 
 /** "+3" / "0" / "-7", as the top bar and the poster show a tally. */
@@ -168,8 +170,8 @@ export class SeatView extends Phaser.GameObjects.Container {
       ctx.fill();
       insetStroke(ctx, bw, bh, 3, 1, "rgba(242, 232, 213, 0.6)");
     });
-    // hung from the chip's bottom edge, under the info
-    this.#lastCard = scene.add.container(geo.infoX + geo.infoW / 2, h, [lcBg, lc]).setVisible(false);
+    // hung from the chip's bottom edge, under the info (the player's, at the foot of the felt, from its top)
+    this.#lastCard = scene.add.container(geo.infoX + geo.infoW / 2, seat === HUMAN ? 0 : h, [lcBg, lc]).setVisible(false);
     // the thinking dots: the chip's top-right corner
     const dotsW = DOTS * (DOT + DOT_GAP) - DOT_GAP;
     const dotX = w - 8 - dotsW;
@@ -184,17 +186,17 @@ export class SeatView extends Phaser.GameObjects.Container {
     this.#g = g;
     const p = g.players[this.seat];
     const n = this.#dealt ?? p.hand.length;
-    const key = portraitFor(p);
+    const key = portraitKeyOf(p);
     if (key !== this.#faceKey) {
       this.#face?.destroy();
       const geo = this.#geo;
-      this.#face = key ? this.scene.add.image(geo.faceCx, geo.faceCy, key).setOrigin(0.5).setDisplaySize(geo.faceW, geo.faceH) : null;
+      this.#face = portraitImage(this.scene, p, geo.faceCx, geo.faceCy, geo.faceW, geo.faceH);
       if (this.#face) this.addAt(this.#face, 2);
       this.#faceKey = key;
     }
     const onTurn = g.turn === this.seat && g.phase === "playing";
     this.#active.setVisible(onTurn);
-    this.#thinking(onTurn);
+    this.#thinking(onTurn && this.seat !== HUMAN);
     this.setAlpha(n === 0 ? 0.55 : 1);
     if (ev) this.#cue(ev);
     this.#layoutInfo(g);

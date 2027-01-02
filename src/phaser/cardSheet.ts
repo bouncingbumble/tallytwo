@@ -48,6 +48,9 @@ export interface FrameGeom {
 }
 
 const geom = new Map<string, FrameGeom>();
+/** Where the back sits in the sheet, and a copy of the back it was built with, for setSheetBack(). */
+let backAt: [number, number] | null = null;
+let builtBack: HTMLCanvasElement | null = null;
 
 /** The card sizes the game draws: the hand's and the trick's (the how-to sheet uses the trick's). */
 export const CARD_SIZES: readonly (readonly [number, number])[] = [
@@ -107,6 +110,11 @@ export function buildCardSheet(scene: Phaser.Scene, atlasKey: string, backKey: s
     const [bx, by] = place(fw, fh);
     ctx.drawImage(back, 0, 0, cw, ch, bx + FACE_PAD, by + FACE_PAD, cw, ch);
     tex.add("back", 0, bx, by, fw, fh);
+    backAt = [bx + FACE_PAD, by + FACE_PAD];
+    builtBack = document.createElement("canvas");
+    builtBack.width = cw;
+    builtBack.height = ch;
+    builtBack.getContext("2d")?.drawImage(back, 0, 0, cw, ch, 0, 0, cw, ch);
   }
   ctx.imageSmoothingEnabled = true;
   for (const f of painted) {
@@ -128,6 +136,23 @@ export function buildCardSheet(scene: Phaser.Scene, atlasKey: string, backKey: s
   tex.refresh();
   return true;
 }
+
+/** Repaint the back in the sheet from a CELL x ART canvas (a General Store deck), or null for the back it was built with. */
+export function setSheetBack(scene: Phaser.Scene, src: HTMLCanvasElement | null): void {
+  const img = src ?? builtBack;
+  if (!backAt || !img || !scene.textures.exists(SHEET_KEY)) return;
+  const tex = scene.textures.get(SHEET_KEY) as Phaser.Textures.CanvasTexture;
+  const ctx = tex.getContext();
+  const cw = CELL_W * ART;
+  const ch = CELL_H * ART;
+  ctx.clearRect(backAt[0], backAt[1], cw, ch);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, cw, ch, backAt[0], backAt[1], cw, ch);
+  tex.refresh();
+}
+
+/** The back the sheet was built with (the file's, or the festive one), for the store's picture of the classic deck. */
+export const originalBack = (): HTMLCanvasElement | null => builtBack;
 
 /** True once the sheet exists (CardView falls back to the separate textures before that). */
 export const hasSheet = (scene: Phaser.Scene): boolean => scene.textures.exists(SHEET_KEY);

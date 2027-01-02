@@ -6,7 +6,7 @@
  * into a CrashReport with everything needed to replay it.
  */
 import { classify } from "../engine/combos";
-import { type Action, DEFAULT_SEATS, deal, reduce } from "../engine/reducer";
+import { type Action, DEFAULT_SEATS, type Seat, deal, reduce } from "../engine/reducer";
 import type { RuleConfig } from "../engine/rules";
 import type { GameState } from "../engine/state";
 import { clearPartitionCache } from "../ai/partition";
@@ -28,9 +28,10 @@ export const INITIAL: AppState = { game: null, dealId: 0, daily: null, practice:
 /**
  * NEW_MATCH with `daily` deals that day's challenge: DAILY_ROUNDS rounds under DAILY_RULES,
  * whatever `rules` says bar the table's suit order (only the faces change, so the game is the
- * same for everyone); `practice` marks a past day played from the archive.
+ * same for everyone); `practice` marks a past day played from the archive. `seats` (a regular
+ * match only) puts the General Store's foes in their chairs.
  */
-export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string; practice?: boolean } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
+export type AppAction = Action | { type: "NEW_MATCH"; seed: number; rules: RuleConfig; daily?: string; practice?: boolean; seats?: readonly Seat[] } | { type: "QUIT" } | { type: "SET_RULES"; rules: RuleConfig };
 
 const sameRules = (a: RuleConfig, b: RuleConfig): boolean => (Object.keys(a) as (keyof RuleConfig)[]).every((k) => a[k] === b[k]);
 
@@ -56,7 +57,7 @@ export function appReduce(s: AppState, a: AppAction): AppState {
         const rules = { ...DAILY_RULES, table: a.rules.table };
         return { game: deal(a.seed, rules, DEFAULT_SEATS, 1, [0, 0, 0, 0], DAILY_ROUNDS), dealId: s.dealId + 1, daily: a.daily, practice: !!a.practice };
       }
-      return { game: deal(a.seed, a.rules, DEFAULT_SEATS, 1, [0, 0, 0, 0], a.rules.rounds), dealId: s.dealId + 1, daily: null, practice: false };
+      return { game: deal(a.seed, a.rules, a.seats ?? DEFAULT_SEATS, 1, [0, 0, 0, 0], a.rules.rounds), dealId: s.dealId + 1, daily: null, practice: false };
     case "QUIT":
       return { game: null, dealId: s.dealId, daily: null, practice: false };
     case "SET_RULES": {

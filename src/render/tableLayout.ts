@@ -3,10 +3,10 @@
  * DOM, unit-tested (tableLayout.test.ts).
  *
  *     corner chip chip chip menu      an oval of felt on the wood, edge to edge: across the top,
- *     ...... trick .........      round and tally on a plaque, the three opponents' chips and
- *              mine      buttons      the menu on a plaque; the trick staggered beneath, the
- *     hand ....................      player's own play in the middle under the top one's, and the
- *                                      buttons just above the hand on the right
+ *     ...... trick .........      the round on a plaque, the three opponents' chips and
+ *     you      mine      buttons      the menu on a plaque; the trick staggered beneath, the
+ *     hand ....................      player's own play in the middle under the top one's, the
+ *                                      player's chip bottom-left and the buttons bottom-right
  *
  * The table runs edge to edge with only EDGE (16) to clear the rounded corners. The notch /
  * Dynamic Island is cleared by `clear` on both sides alike, wherever it is, so the table stays
@@ -80,8 +80,10 @@ export interface TableInput {
 
 export interface TableLayout {
   felt: Rect;
-  /** Round and tally, top-left of the felt. */
+  /** The round, top-left of the felt. */
   corner: Rect;
+  /** The player's own chip, bottom-left in the band, as wide as an opponent's. */
+  you: Rect;
   /** The menu button's square, top-right of the felt. */
   menu: Rect;
   /** The opponents' chips, by seat, left to right across the top. */
@@ -133,6 +135,7 @@ export function tableLayout({ width, clear, buttons }: TableInput): TableLayout 
   const plays = { x: innerX + PLAYS_INSET, y: playsY, w: Math.max(0, innerW - 2 * PLAYS_INSET), h: playsH };
   const controlsW = Math.min(controlsWidth(Math.max(1, buttons)), innerW);
   const controls = { x: innerR - controlsW, y: bandY, w: controlsW, h: BAND_H };
+  const you = { x: innerX, y: bandY, w: colW, h: BAND_H };
 
   // Row tops: the bottom row flush with the bottom; the middle row staggered down from the top,
   // but never into the band (the right side's play sits right above the buttons), whole px.
@@ -140,7 +143,7 @@ export function tableLayout({ width, clear, buttons }: TableInput): TableLayout 
   const middle = Math.max(0, Math.min(MIDDLE_STAGGER, bandY - BAND_GAP - SLOT_H - plays.y));
   const halfW = Math.floor(plays.w / 2) - 4;
   // the player's own play: centred under the top one's, nudged left only to keep off the buttons
-  const mineX = Math.max(plays.x, Math.min(Math.round(plays.x + (plays.w - MINE_W) / 2), controls.x - BAND_SPLIT - MINE_W));
+  const mineX = Math.max(plays.x, you.x + you.w + BAND_SPLIT, Math.min(Math.round(plays.x + (plays.w - MINE_W) / 2), controls.x - BAND_SPLIT - MINE_W));
   const slots: Record<number, Rect> = {
     2: { x: plays.x, y: plays.y, w: plays.w, h: SLOT_H },
     1: { x: plays.x, y: plays.y + middle, w: halfW, h: SLOT_H },
@@ -149,7 +152,7 @@ export function tableLayout({ width, clear, buttons }: TableInput): TableLayout 
   };
 
   const fan = { x: handRow.x + HAND_PAD_X + clear, y: handRow.y, w: Math.max(0, mainW - 2 * HAND_PAD_X - 2 * clear), h: HAND_H };
-  return { felt, corner, menu, badges, plays, slots, controls, handRow, fan };
+  return { felt, corner, you, menu, badges, plays, slots, controls, handRow, fan };
 }
 
 /** Where a play sits in its slot: under its player's badge. */

@@ -15,9 +15,8 @@ export const FAN_STEP_MAX = 64;
 export const PILE_STEP = 30;
 /** A selected card lifts this many logical px: enough to read at a glance on a phone. */
 export const SELECT_LIFT = 26;
-/** A card picked up to rearrange grows this much; held still longer, it grows to PEEK_SCALE above the fan. */
+/** A card picked up to rearrange grows this much. */
 export const HOLD_SCALE = 1.08;
-export const PEEK_SCALE = 1.5;
 
 export interface FanLayout {
   /** Distance between card left edges. */

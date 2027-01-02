@@ -133,6 +133,8 @@ const TURN_GLOW_H = 26;
 export class TableScene extends BaseScene {
   #t!: TableLayout;
   #seats: SeatView[] = [];
+  /** The player's own chip, bottom-left; not in #seats, so the deal leaves its count alone. */
+  #you!: SeatView;
   #trick!: TrickView;
   #hand!: HandView;
   #hud!: HudView;
@@ -214,6 +216,9 @@ export class TableScene extends BaseScene {
       (seat) => (seat === HUMAN ? { x: t.fan.x + t.fan.w / 2, y: t.fan.y + TURN_GLOW_H } : (this.#seats.find((s) => s.seat === seat)?.faceCentre() ?? { x: t.felt.x, y: t.felt.y })),
       (seat) => (seat === HUMAN ? this.#glowHand() : this.#seats.find((s) => s.seat === seat)?.wonTrick()),
     );
+
+    // under the hand, so a selected card lifts over it
+    this.#you = new SeatView(this, HUMAN, t.you);
 
     drawSaloon(this, { ...t.handRow, x: t.handRow.x - bleed, w: t.handRow.w + 2 * bleed }, festive);
     // the your-turn glow along the top of the hand row, under the cards; dark until a turn arrives
@@ -335,6 +340,7 @@ export class TableScene extends BaseScene {
     const ev = this.#last ? tableEvents(this.#last.game, v.game) : null;
     this.#last = v;
     for (const s of this.#seats) s.update(v.game, v.barks, ev);
+    this.#you.update(v.game, v.barks, ev);
     this.#trick.update(v, animate, ev?.trickWonBy ?? null);
     this.#hand.update(v, animate);
     this.#hud.update(v, this.app.settings.opts);

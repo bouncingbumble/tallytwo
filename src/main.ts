@@ -21,6 +21,8 @@ import { lunarNewYear } from "./game/season";
 import { GameStore, type ShellPort } from "./game/store";
 import { allowedDifficulty, allowedRules, allowedSpeed } from "./game/unlock";
 import { UnlockStore } from "./game/unlockStore";
+import { ShopStore } from "./game/shopStore";
+import { DAILY_WIN_BONUS, matchWinnings } from "./game/shop";
 import { bridge, bridgeShell, sendMilestones } from "./platform/bridge";
 import { bridgeStorage } from "./platform/bridgeStorage";
 import { frameClock } from "./platform/clock";
@@ -43,6 +45,7 @@ import { CrashScene } from "./phaser/scenes/Crash";
 import { ArchiveScene } from "./phaser/scenes/Archive";
 import { DailyScene } from "./phaser/scenes/Daily";
 import { UnlockScene } from "./phaser/scenes/Unlock";
+import { ShopScene } from "./phaser/scenes/Shop";
 import { HowToScene } from "./phaser/scenes/HowTo";
 import { PosterScene } from "./phaser/scenes/Poster";
 import { SettingsScene } from "./phaser/scenes/Settings";
@@ -85,11 +88,15 @@ function boot(): void {
   const pick = () => ({ gameSpeed: allowedSpeed(settings.opts.gameSpeed, unlock.unlocked), difficulty: allowedDifficulty(settings.opts.difficulty, unlock.unlocked) });
   // game timers fire at the start of a frame (platform/clock.ts), pumped from the Phaser loop below
   const clock = frameClock();
+  // the General Store's purse (game/shop.ts): a match pays its points in, practice days nothing
+  const shop = new ShopStore(storage);
+  void shop.hydrate();
   // a regular match's end also goes to Game Center and may ask for a rating (game/milestones.ts)
   const shell: ShellPort = {
     ...bridgeShell,
     matchOver(winner, totals) {
       bridgeShell.matchOver(winner, totals);
+      if (!game.state.practice) shop.earn(matchWinnings(totals[HUMAN]));
       if (!game.state.daily) sendMilestones(matchMilestones(winner === HUMAN, pick().difficulty));
     },
   };
@@ -110,7 +117,10 @@ function boot(): void {
   void settings.hydrate();
   // the daily challenge's results on this device, recorded as a daily is played
   const daily = new DailyStore(storage);
-  daily.follow(game, (r) => sendMilestones(dailyMilestones(r, daily.stats())));
+  daily.follow(game, (r) => {
+    sendMilestones(dailyMilestones(r, daily.stats()));
+    if (r.place === 1) shop.earn(DAILY_WIN_BONUS);
+  });
   void daily.hydrate();
   // a match closed mid-game comes back at the next launch (game/matchSave.ts)
   void keepMatch(game, storage);
@@ -118,7 +128,7 @@ function boot(): void {
   const sheet = new Value<Sheet>("none");
   const fault = new Value<Error | null>(null);
   const festive = lunarNewYear(daily.today) || new URLSearchParams(location.search).get("season") === "lny";
-  provide({ game, settings, daily, unlock, sheet, dailyRequest: new Value<{ day: string; practice: boolean } | null>(null), seed: readSeed(), festive, fault, update: updates, install });
+  provide({ game, settings, daily, unlock, shop, sheet, dailyRequest: new Value<{ day: string; practice: boolean } | null>(null), seed: readSeed(), festive, fault, update: updates, install });
   registerOffline(bridge.host); // a production build caches itself for offline play (platform/offline.ts)
   watchInstall(bridge.host); // the Title's "add to Home Screen" line
   // a deep link (an App Store In-App Event): tallytwo://daily opens the daily sheet from the title; anything else just opens the app
@@ -159,7 +169,7 @@ function boot(): void {
     input: { activePointers: 2 },
     banner: false,
     disableContextMenu: true,
-    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, DailyScene, ArchiveScene, UnlockScene, CrashScene],
+    scene: [BootScene, TitleScene, TableScene, PosterScene, SettingsScene, HowToScene, DailyScene, ArchiveScene, UnlockScene, ShopScene, CrashScene],
   });
   // A throw inside a scene carries no CrashReport: show it on the error sheet instead of a frozen canvas.
   window.addEventListener("error", (e) => fault.set(e.error instanceof Error ? e.error : new Error(String(e.message))));
@@ -188,6 +198,7 @@ function boot(): void {
       settings,
       unlock,
       daily,
+      shop,
       sheet,
       phaser,
       probe: () => {

@@ -1,5 +1,5 @@
 /**
- * Everything on the table that is not a card or a chip (render/tableLayout.ts): round and tally
+ * Everything on the table that is not a card or a chip (render/tableLayout.ts): the round
  * on a plaque in the top-left corner, the menu on one in the top-right, and the buttons just above
  * the hand on the right, side by side: Pass, Play (Settings › Play button, on by default, and
  * always while Flick to play is off), Hint when Settings › Hints is on. Every enablement rule is a store value; the
@@ -27,9 +27,7 @@ export class HudView {
   readonly scene: Phaser.Scene;
   readonly #t: TableLayout;
   #roundN: Phaser.GameObjects.Text;
-  #tallyN: Phaser.GameObjects.Text;
   #round: Phaser.GameObjects.Text;
-  #you: Phaser.GameObjects.Text;
   #play: Button;
   #pass: Button;
   #hint: Button;
@@ -38,15 +36,14 @@ export class HudView {
   constructor(scene: Phaser.Scene, t: TableLayout, store: GameStore, onMenu: () => void) {
     this.scene = scene;
     this.#t = t;
-    // the score and the menu on brass-edged plaques in the wood's top corners
+    // the round and the menu on brass-edged plaques in the wood's top corners (the score is on the player's chip)
     const c = t.corner;
     painted(scene, "plaque", c.x, c.y, c.w, c.h, paintPlaque, PLAQUE_PAD);
-    const y = c.y + 7;
-    this.#round = text(scene, 0, y, COPY.topbar.round + " ", { size: FS_MIN, color: CSS.dust });
-    this.#roundN = text(scene, 0, y, "", { size: FS_MIN, color: CSS.bone, bold: true });
-    // "You +3" on the second line, the number in the same amber as the opponents' card counts
-    this.#you = text(scene, 0, y + 25, COPY.topbar.you + " ", { size: FS_MIN, color: CSS.dust });
-    this.#tallyN = text(scene, 0, y + 22, "", { size: FS_EM, color: CSS.amber, bold: true });
+    this.#round = text(scene, 0, 0, COPY.topbar.round + " ", { size: FS_MIN, color: CSS.dust });
+    this.#roundN = text(scene, 0, 0, "", { size: FS_EM, color: CSS.bone, bold: true });
+    const y = c.y + Math.round((c.h - this.#roundN.height) / 2);
+    this.#round.setY(y + 3);
+    this.#roundN.setY(y);
     const m = t.menu;
     painted(scene, "plaque", m.x, m.y, m.w, m.h, paintPlaque, PLAQUE_PAD);
     target(scene, "table.menu", new IconButton(scene, m.x + (m.w - TAP) / 2, m.y + (m.h - TAP) / 2, "menu", onMenu), { w: TAP, h: TAP });
@@ -90,8 +87,6 @@ export class HudView {
     // "Round 4", or "Daily 2/3" in a daily challenge
     this.#round.setText((v.daily ? (v.practice ? COPY.daily.plaquePractice : COPY.daily.plaque) : COPY.topbar.round) + " ");
     centre(this.#round, this.#roundN, v.daily ? `${g.round}/${g.matchRounds}` : String(g.round));
-    const total = g.totals[HUMAN];
-    centre(this.#you, this.#tallyN, (total > 0 ? "+" : "") + total);
 
     // the buttons, right-aligned in the band, side by side
     this.#shown = bandButtons(opts, v.daily !== null);

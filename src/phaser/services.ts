@@ -6,6 +6,7 @@ import type { Value } from "../game/observable";
 import type { Sheet } from "../game/selectors";
 import type { DailyStore } from "../game/dailyStore";
 import type { GameStore } from "../game/store";
+import type { ShopStore } from "../game/shopStore";
 import type { UnlockStore } from "../game/unlockStore";
 import type { SettingsStore } from "../settings/store";
 
@@ -16,6 +17,8 @@ export interface Services {
   daily: DailyStore;
   /** The full game unlock: what is open, the price, buying and restoring. */
   unlock: UnlockStore;
+  /** The General Store: the purse, what is owned and what is worn. */
+  shop: ShopStore;
   sheet: Value<Sheet>;
   /** Set by the daily and archive sheets' Play: the title deals that day through its doors (practice for a past day) and clears it. */
   dailyRequest: Value<{ day: string; practice: boolean } | null>;

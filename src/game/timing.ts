@@ -191,8 +191,8 @@ export const COPIED_MS = 1500;
  * motion: reduced motion does not change them.
  */
 export const GESTURE = {
-  /** A press held still this long grows the card to a peek; letting go of a peek changes nothing. */
-  peekMs: 550,
+  /** A press held still this long picks the card up to rearrange. */
+  holdMs: 180,
 } as const;
 
 /**

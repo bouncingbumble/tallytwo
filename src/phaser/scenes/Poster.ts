@@ -19,6 +19,7 @@ import type Phaser from "phaser";
 import { COPY } from "../../game/copy";
 import { seedFor } from "../../game/daily";
 import { shareToday } from "../share";
+import { portraitImage } from "../shopArt";
 import { newSeed } from "../../game/seeds";
 import { HUMAN, matchOver, matchWinner, portraitFor, roundDeltas, roundWinner, rowsBeforeRound, scoreRows, seatName } from "../../game/selectors";
 import { allowedRules, canUse } from "../../game/unlock";
@@ -120,7 +121,8 @@ export class PosterScene extends BaseScene {
     if (key) {
       const [fw, fh] = key === "wanted" ? [122, 142] : [96, 104];
       face = { x: Math.floor((leftW - fw) / 2), y: ly + 2, w: fw, h: fh };
-      layer.add(art(this, face.x, face.y, key, fw, fh));
+      const img = key === "wanted" ? art(this, face.x, face.y, key, fw, fh) : portraitImage(this, g.players[winner], face.x + fw / 2, face.y + fh / 2, fw, fh);
+      if (img) layer.add(img);
       ly += fh + 2;
     }
     const name = text(this, leftW / 2, ly + 2, seatName(g.players[winner]), { size: 20, font: WESTERN, color: ink, align: "center", wrap: leftW }).setOrigin(0.5, 0);
@@ -338,8 +340,8 @@ export class PosterScene extends BaseScene {
     seats.forEach((seat, i) => {
       const p = g.players[seat];
       const ry = y + 52 + i * rowH;
-      const key = portraitFor(p);
-      if (key) box.add(art(this, x + 16, ry + 10, key, 72, 78));
+      const img = portraitImage(this, p, x + 16 + 36, ry + 10 + 39, 72, 78);
+      if (img) box.add(img);
       box.add(text(this, x + 96, ry + 24, seatName(p), { size: FS_BODY, color: CSS.bone, wrap: nameW - 88 }));
       const step = p.hand.length > 1 ? Math.min(PLAY_CARD_W + 4, (fanW - PLAY_CARD_W) / (p.hand.length - 1)) : 0;
       p.hand.forEach((c, j) => box.add(new CardView(this, Math.round(x + nameW + 16 + j * step) + PLAY_CARD_W / 2, ry + PLAY_CARD_H / 2, c, PLAY_CARD_W, PLAY_CARD_H)));

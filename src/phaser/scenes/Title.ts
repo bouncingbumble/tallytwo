@@ -167,17 +167,16 @@ export class TitleScene extends BaseScene {
     standing(this, sx + 266, floor, "stool");
     standing(this, sx + 300, floor, "plant");
 
-    // the menu: the painting over Deal me in, the daily challenge, and How to play beside Settings
+    // the menu: Deal me in, the daily challenge, the General Store, and How to play beside Settings
     const mx = left + SCENE_W + gap;
     const btnH = 60;
-    const menuH = 94 + 14 + 3 * btnH + 2 * 10;
+    const menuH = 4 * btnH + 3 * 10;
     // the menu hangs on the wall, its last button clear of the floorboards
     const my = H - FLOOR_H - 8 - menuH;
-    art(this, mx + Math.floor((menuW - 86) / 2), my, "painting");
     if (this.app.festive) this.#lunarNewYear(sx, sy, mx, my, menuW);
-    const by = my + 94 + 14;
+    const by = my;
     const menu = this.add.container(0, 0);
-    const { game, settings, sheet, daily, dailyRequest, unlock } = this.app;
+    const { game, settings, sheet, daily, dailyRequest, unlock, shop } = this.app;
 
     /** Through the doors into a regular match, or into a day's challenge (a past one as practice). */
     const deal = (pick: { day: string; practice: boolean } | null = null) => {
@@ -200,22 +199,28 @@ export class TitleScene extends BaseScene {
       const go = () =>
         pick
           ? game.act({ type: "NEW_MATCH", seed: dailySeed(pick.day, 1), rules: settings.rules, daily: pick.day, practice: pick.practice })
-          : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: allowedRules(settings.rules, unlock.unlocked) });
+          : game.act({ type: "NEW_MATCH", seed: this.app.seed ?? newSeed(1), rules: allowedRules(settings.rules, unlock.unlocked), seats: shop.seats });
       this.after(DOORS_MS, () => this.#throughDoors(doorsX + 93, doorsY + 79, go));
     };
-    const openSheet = (s: "howto" | "settings" | "daily") => {
+    const openSheet = (s: "howto" | "settings" | "daily" | "shop") => {
       void game.audio.init();
       sheet.set(s);
     };
     const bDeal = new Button(this, mx, by, menuW, btnH, COPY.title.deal, { kind: "primary", onClick: () => deal() });
     // the daily challenge opens its sheet: today's status, the player's board, and Play
     const bDaily = new Button(this, mx, by + btnH + 10, menuW, btnH, COPY.title.daily, { kind: "normal", onClick: () => openSheet("daily") });
+    // the General Store (game/shop.ts), with what is in the purse
+    const bShop = new Button(this, mx, by + 2 * (btnH + 10), menuW, btnH, COPY.title.shop, { kind: "normal", onClick: () => openSheet("shop") });
+    const shopLabel = () => bShop.setLabel(shop.balance > 0 ? COPY.title.shopPurse(shop.balance) : COPY.title.shop);
+    shopLabel();
+    this.watch(shop, shopLabel);
     const halfW = Math.floor((menuW - 8) / 2);
-    const bHow = new Button(this, mx, by + 2 * (btnH + 10), halfW, btnH, COPY.title.howto, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("howto") });
-    const bSet = new Button(this, mx + menuW - halfW, by + 2 * (btnH + 10), halfW, btnH, COPY.title.settings, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("settings") });
-    menu.add([bDeal, bDaily, bHow, bSet]);
+    const bHow = new Button(this, mx, by + 3 * (btnH + 10), halfW, btnH, COPY.title.howto, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("howto") });
+    const bSet = new Button(this, mx + menuW - halfW, by + 3 * (btnH + 10), halfW, btnH, COPY.title.settings, { kind: "ghost", size: FS_BODY, onClick: () => openSheet("settings") });
+    menu.add([bDeal, bDaily, bShop, bHow, bSet]);
     target(this, "title.deal", bDeal, { w: menuW, h: btnH });
     target(this, "title.daily", bDaily, { w: menuW, h: btnH });
+    target(this, "title.shop", bShop, { w: menuW, h: btnH });
     target(this, "title.howto", bHow, { w: halfW, h: btnH });
     target(this, "title.settings", bSet, { w: halfW, h: btnH });
     // once today's is done, the button says how it went

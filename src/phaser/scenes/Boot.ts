@@ -8,7 +8,9 @@ import { MANIFEST } from "../../assets/manifest";
 import type { AssetName } from "../../assets/names";
 import { CELL_H, CELL_W } from "../../render/atlas";
 import { ATLAS_KEY, BACK_KEY, cardFrames } from "../cards";
-import { SHEET_KEY, buildCardSheet } from "../cardSheet";
+import { SHEET_KEY, buildCardSheet, setSheetBack } from "../cardSheet";
+import { deckBack } from "../shopArt";
+import { markDirty } from "../onDemand";
 import { festiveBack } from "../festive";
 import { splashProgress } from "../../platform/splash";
 import { BaseScene } from "./base";
@@ -46,6 +48,17 @@ export class BootScene extends BaseScene {
       this.textures.remove(ATLAS_KEY);
       this.textures.remove(BACK_KEY);
       if (this.textures.exists(FESTIVE_BACK_KEY)) this.textures.remove(FESTIVE_BACK_KEY);
+      // the General Store's deck (game/shop.ts) wears its own back, now and whenever it changes
+      const { shop } = this.app;
+      let deck = "deck.classic";
+      const wear = () => {
+        if (shop.deck === deck) return;
+        deck = shop.deck;
+        setSheetBack(this, deckBack(deck));
+        markDirty();
+      };
+      wear();
+      shop.subscribe(wear);
     }
     try {
       await Promise.all([document.fonts.load('26px "Rye"'), document.fonts.load('15px "Rye"')]);

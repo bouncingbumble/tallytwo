@@ -50,13 +50,14 @@ The buckets are enforced:
 | Scene | What it is |
 | --- | --- |
 | `Boot` | Loads every image from `assets/manifest.ts` and waits for the Rye font, behind the splash (`index.html` `#splash`, `platform/splash.ts`). |
-| `Title` | The saloon front: Deal me in, How to play, Settings; the "New version ready" / "add to Home Screen" line. |
-| `Table` | The round. `table/Seat` (an opponent's badge, barks, thinking dots), `table/Trick` (the plays on the felt), `table/Hand` (the fan and its gestures), `table/Hud` (round and tally top-left, the menu top-right, and above the hand Pass / Play / Hint side by side; Play unless Settings › Play button is off), `table/Deal` (the deal animation), `table/Saloon` (the room behind the hand, baked into one texture). |
+| `Title` | The saloon front: Deal me in, Daily challenge, General Store, How to play, Settings; the "New version ready" / "add to Home Screen" line. |
+| `Table` | The round. `table/Seat` (a player's badge: the opponents' across the top with barks and thinking dots, the player's bottom-left), `table/Trick` (the plays on the felt), `table/Hand` (the fan and its gestures), `table/Hud` (the round top-left, the menu top-right, and above the hand Pass / Play / Hint side by side; Play unless Settings › Play button is off), `table/Deal` (the deal animation), `table/Saloon` (the room behind the hand, baked into one texture). |
 | `Poster` | The WANTED poster after a round, the FINAL TALLY poster after the eighth. |
 | `Settings`, `HowTo` | Sheets (`scenes/sheet.ts`): a panel over a dim, scrolling with momentum, closed by ✕, a tap on the dim or a pull down. |
 | `Daily` | The daily challenge's sheet: today's status and Play, the player's record and their best days (`game/daily.ts`, `game/dailyStore.ts`). |
 | `Archive` | Past challenges: the last 30 days, each with its real result and latest practice go, and Play (practice). Part of the full game. |
 | `Unlock` | Full game: what it opens, Buy at the store's price, Restore purchases, Not now; closes back to the sheet it was opened over. |
+| `Shop` | The General Store (`game/shop.ts`, `game/shopStore.ts`): winnings ($1 a point a match ends up, a bonus for winning the daily) spent on decks, foes, characters, accessories and bling; placeholder art painted in `phaser/shopArt.ts`. |
 | `Crash` | An engine throw or a scene error, with the game log to copy and Saddle up. |
 
 `phaser/services.ts` is what the scenes reach: the two stores, the open sheet, the seed, the update and install offers. Scenes never construct them.
@@ -71,7 +72,7 @@ Art ships as one PNG per sprite at 3× the art's pixels (`docs/ASSETS.md`). Whil
 
 ## Input
 
-A canvas has no DOM controls. `phaser/widgets.ts` draws Button, IconButton, Switch, Slider, Picker and Segmented; a tap is a release that has not travelled. The hand (`phaser/table/Hand.ts`) resolves every press to one gesture with the pure functions in `render/handGesture.ts`: a **tap** (however slow) toggles a card, a sideways **move** drags it to a new slot, and an upward **flick** from any card adds it to the selection and plays it.
+A canvas has no DOM controls. `phaser/widgets.ts` draws Button, IconButton, Switch, Slider, Picker and Segmented; a tap is a release that has not travelled. The hand (`phaser/table/Hand.ts`) resolves every press to one gesture with the pure functions in `render/handGesture.ts`: a quick **tap** toggles a card, a **hold** (held still, or any drag but a flick) lifts it to a new slot, and an upward **flick** from a selected card plays the selection.
 
 ## Performance
 
