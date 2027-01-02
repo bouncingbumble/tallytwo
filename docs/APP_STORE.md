@@ -6,7 +6,7 @@ CJK), description 4000.
 
 ## Version 1.1
 
-- Marketing version **1.1**, build **9** (`ios/project.yml`; run `cd ios && xcodegen` after a change).
+- Marketing version **1.2**, build **10** (`ios/project.yml`; run `cd ios && xcodegen` after a change).
   Build 7 was the first with the Game Center entitlement, build 8 added the full Lunar New Year
   dressing, build 9 the `tallytwo://` deep links the In-App Events need.
 - In a draft review submission with both In-App Events, all three ready: Submit for Review
