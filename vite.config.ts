@@ -127,11 +127,10 @@ export default defineConfig({
   base,
   plugins: [assetNotes(), offline()],
   // Phaser is one ~1.4 MB chunk (≈400 kB gzipped); a one-time download, and splitting it buys nothing.
-  // Three pages: the saloon game at the root, Drift, the portrait edition, at /drift/, and the
-  // score pad for a match with real cards at /score/.
+  // Two pages: the saloon game at the root and the score pad for a match with real cards at /score/.
   build: {
     chunkSizeWarningLimit: 1600,
-    rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), drift: resolve(import.meta.dirname, "drift/index.html"), score: resolve(import.meta.dirname, "score/index.html") } },
+    rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), score: resolve(import.meta.dirname, "score/index.html") } },
   },
   test: {
     environment: "node",

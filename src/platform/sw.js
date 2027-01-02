@@ -55,9 +55,9 @@ async function fromCache(path) {
   return undefined;
 }
 
-/** Drift (/drift/) and the score pad (/score/) are their own pages; every other navigation gets the saloon's index. */
+/** The score pad (/score/) is its own page; every other navigation gets the saloon's index. */
 function indexFor(pathname) {
-  for (const name of ["drift", "score"]) {
+  for (const name of ["score"]) {
     const dir = PLAN.base + name;
     const page = dir + "/index.html";
     if ((pathname === dir || pathname.startsWith(dir + "/")) && PLAN.core.includes(page)) return page;
